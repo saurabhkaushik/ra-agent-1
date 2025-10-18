@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { Search, Loader2, Mic, MicOff, Play, CheckCircle, AlertCircle } from 'lucide-react';
 import { getAllCandidates, getScreeningQuestions, evaluateAssessment, type ScreeningQuestionsResponse, type AssessmentEvaluationResponse } from '../services/api';
 import { Button } from '../components/ui/button';
@@ -180,8 +180,13 @@ export function CandidateAssessment() {
         answers
       );
       
+      // Set the report data first
       setAssessmentReport(evaluation);
-      setReportModalOpen(true);
+      
+      // Open modal after a brief delay to ensure state is updated
+      setTimeout(() => {
+        setReportModalOpen(true);
+      }, 100);
       
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to evaluate assessment';
@@ -350,6 +355,13 @@ export function CandidateAssessment() {
             </div>
           </div>
         </div>
+
+        {/* Assessment Report Modal */}
+        <AssessmentReportModal
+          isOpen={reportModalOpen}
+          onClose={handleCloseReport}
+          report={assessmentReport}
+        />
       </div>
     );
   }
