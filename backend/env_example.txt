@@ -1,0 +1,30 @@
+# Google Gemini API Key
+GEMINI_API_KEY=your_gemini_api_key_here
+
+# ChromaDB persistent storage directory
+CHROMA_PERSIST_DIR=./chroma_db
+
+# Disable ChromaDB telemetry (prevents telemetry warnings)
+ANONYMIZED_TELEMETRY=False
+CHROMA_TELEMETRY=False
+
+# Backend configuration
+BACKEND_HOST=0.0.0.0
+BACKEND_PORT=8000
+
+# OAuth Configuration
+# Google OAuth
+GOOGLE_CLIENT_ID=your_google_client_id_here
+GOOGLE_CLIENT_SECRET=your_google_client_secret_here
+
+# LinkedIn OAuth
+LINKEDIN_CLIENT_ID=your_linkedin_client_id_here
+LINKEDIN_CLIENT_SECRET=your_linkedin_client_secret_here
+
+# JWT Configuration
+SECRET_KEY=your_secret_key_here_generate_with_openssl_rand_hex_32
+ALGORITHM=HS256
+ACCESS_TOKEN_EXPIRE_MINUTES=1440
+
+# Frontend URL (for OAuth redirects)
+FRONTEND_URL=http://localhost:5173
