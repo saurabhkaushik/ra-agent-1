@@ -1,0 +1,865 @@
+from fastapi import FastAPI, HTTPException, Depends, Request, UploadFile, File, Form
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import RedirectResponse, FileResponse
+from starlette.middleware.sessions import SessionMiddleware
+from contextlib import asynccontextmanager
+import os
+from dotenv import load_dotenv
+import httpx
+import uuid
+import shutil
+from datetime import datetime
+
+# Suppress ChromaDB telemetry warnings
+import suppress_telemetry
+
+from models import (
+    JobMatchRequest, 
+    MatchResponse, 
+    ExplanationResponse, 
+    CandidateUpload, 
+    ScreeningQuestionsRequest, 
+    ScreeningQuestionsResponse,
+    AssessmentEvaluationRequest,
+    AssessmentEvaluationResponse
+)
+from embeddings import generate_embedding
+from vector_store import query_similar_candidates, get_candidate_by_id, store_candidate_embeddings, get_collection_count
+from ranker import calculate_relevance_score
+from explainer import generate_explanation
+from screening import generate_screening_questions
+from assessment import evaluate_assessment
+from mock_data import initialize_vector_store
+from auth import (
+    create_access_token, 
+    get_current_user, 
+    store_user, 
+    get_user_by_email,
+    FRONTEND_URL
+)
+from pdf_processor import extract_text_from_pdf, create_pdf_from_text, validate_pdf
+from url_scraper import scrape_profile_smart, validate_url
+from resume_parser import (
+    parse_resume_with_ai, 
+    parse_linkedin_profile, 
+    parse_github_profile,
+    validate_parsed_data,
+    create_searchable_text
+)
+
+# Load environment variables
+load_dotenv()
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Startup
+    print("Initializing vector store with mock data...")
+    await initialize_vector_store()
+    print("Vector store initialized successfully!")
+    yield
+    # Shutdown
+    print("Shutting down...")
+
+app = FastAPI(
+    title="Recruitment Agent",
+    description="LLM-powered semantic matching system for job descriptions and candidate profiles",
+    version="1.0.0",
+    lifespan=lifespan
+)
+
+# Initialize OAuth with the app instance
+from authlib.integrations.starlette_client import OAuth
+oauth = OAuth()
+
+# Configure Google OAuth
+GOOGLE_CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
+GOOGLE_CLIENT_SECRET = os.getenv("GOOGLE_CLIENT_SECRET")
+
+if GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET:
+    oauth.register(
+        name='google',
+        client_id=GOOGLE_CLIENT_ID,
+        client_secret=GOOGLE_CLIENT_SECRET,
+        server_metadata_url='https://accounts.google.com/.well-known/openid-configuration',
+        client_kwargs={
+            'scope': 'openid email profile'
+        }
+    )
+
+# Configure LinkedIn OAuth
+LINKEDIN_CLIENT_ID = os.getenv("LINKEDIN_CLIENT_ID")
+LINKEDIN_CLIENT_SECRET = os.getenv("LINKEDIN_CLIENT_SECRET")
+
+if LINKEDIN_CLIENT_ID and LINKEDIN_CLIENT_SECRET:
+    oauth.register(
+        name='linkedin',
+        client_id=LINKEDIN_CLIENT_ID,
+        client_secret=LINKEDIN_CLIENT_SECRET,
+        authorize_url='https://www.linkedin.com/oauth/v2/authorization',
+        authorize_params=None,
+        access_token_url='https://www.linkedin.com/oauth/v2/accessToken',
+        access_token_params=None,
+        refresh_token_url=None,
+        client_kwargs={
+            'scope': 'openid profile email',
+            'token_endpoint_auth_method': 'client_secret_post',
+        }
+    )
+
+# Add session middleware (required for OAuth)
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=os.getenv("SECRET_KEY", "your-secret-key-change-this-in-production-" + os.urandom(24).hex())
+)
+
+# Enable CORS for frontend
+# Get frontend URL from environment or use localhost for development
+frontend_url = os.getenv("FRONTEND_URL", "http://localhost:5173")
+allowed_origins = [
+    "http://localhost:3000",
+    "http://localhost:5173",
+]
+# Add production frontend URL if it's set and different from localhost
+if frontend_url and not frontend_url.startswith("http://localhost"):
+    allowed_origins.append(frontend_url)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allowed_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# ============= Authentication Endpoints =============
+
+@app.get("/auth/login/google")
+async def login_google(request: Request):
+    """Initiate Google OAuth login"""
+    redirect_uri = request.url_for('auth_google_callback')
+    return await oauth.google.authorize_redirect(request, redirect_uri)
+
+
+@app.get("/auth/callback/google")
+async def auth_google_callback(request: Request):
+    """Handle Google OAuth callback"""
+    try:
+        token = await oauth.google.authorize_access_token(request)
+        user_info = token.get('userinfo')
+        
+        if not user_info:
+            raise HTTPException(status_code=400, detail="Failed to get user info from Google")
+        
+        email = user_info.get('email')
+        name = user_info.get('name')
+        picture = user_info.get('picture')
+        
+        # Check if user exists, otherwise create new user
+        user = get_user_by_email(email)
+        if not user:
+            user = store_user(email, {
+                "name": name,
+                "picture": picture,
+                "provider": "google"
+            })
+        
+        # Create JWT token
+        access_token = create_access_token(data={"sub": email})
+        
+        # Redirect to frontend with token
+        return RedirectResponse(
+            url=f"{FRONTEND_URL}/auth/callback?token={access_token}&provider=google"
+        )
+        
+    except Exception as e:
+        print(f"Google OAuth error: {e}")
+        return RedirectResponse(url=f"{FRONTEND_URL}/login?error=google_auth_failed")
+
+
+@app.get("/auth/login/linkedin")
+async def login_linkedin(request: Request):
+    """Initiate LinkedIn OAuth login"""
+    redirect_uri = request.url_for('auth_linkedin_callback')
+    return await oauth.linkedin.authorize_redirect(request, redirect_uri)
+
+
+@app.get("/auth/callback/linkedin")
+async def auth_linkedin_callback(request: Request):
+    """Handle LinkedIn OAuth callback"""
+    try:
+        token = await oauth.linkedin.authorize_access_token(request)
+        
+        # Get user info from LinkedIn API
+        async with httpx.AsyncClient() as client:
+            # Get basic profile
+            profile_response = await client.get(
+                'https://api.linkedin.com/v2/userinfo',
+                headers={'Authorization': f'Bearer {token["access_token"]}'}
+            )
+            profile_response.raise_for_status()
+            user_info = profile_response.json()
+        
+        email = user_info.get('email')
+        name = user_info.get('name')
+        picture = user_info.get('picture')
+        
+        if not email:
+            raise HTTPException(status_code=400, detail="Failed to get email from LinkedIn")
+        
+        # Check if user exists, otherwise create new user
+        user = get_user_by_email(email)
+        if not user:
+            user = store_user(email, {
+                "name": name,
+                "picture": picture,
+                "provider": "linkedin"
+            })
+        
+        # Create JWT token
+        access_token = create_access_token(data={"sub": email})
+        
+        # Redirect to frontend with token
+        return RedirectResponse(
+            url=f"{FRONTEND_URL}/auth/callback?token={access_token}&provider=linkedin"
+        )
+        
+    except Exception as e:
+        print(f"LinkedIn OAuth error: {e}")
+        return RedirectResponse(url=f"{FRONTEND_URL}/login?error=linkedin_auth_failed")
+
+
+@app.get("/auth/me")
+async def get_current_user_info(current_user: dict = Depends(get_current_user)):
+    """Get current authenticated user information"""
+    return current_user
+
+
+@app.post("/auth/logout")
+async def logout(current_user: dict = Depends(get_current_user)):
+    """Logout current user"""
+    # In a production app, you might want to blacklist the token
+    return {"message": "Logged out successfully"}
+
+
+# ============= Health Check =============
+
+@app.get("/health")
+async def health_check():
+    """Health check endpoint"""
+    try:
+        # Check if vector store is accessible
+        from vector_store import get_collection_count
+        candidate_count = get_collection_count()
+        return {
+            "status": "healthy",
+            "candidate_count": candidate_count,
+            "message": "Semantic matching engine is running"
+        }
+    except Exception as e:
+        return {
+            "status": "unhealthy",
+            "error": str(e)
+        }
+
+@app.get("/api/stats")
+async def get_dashboard_stats():
+    """Get dashboard statistics"""
+    try:
+        from vector_store import get_all_candidates as fetch_all
+        
+        # Get all candidates
+        candidates = fetch_all()
+        total_candidates = len(candidates)
+        
+        # Calculate statistics
+        # Note: Jobs matched and avg score would come from match history
+        # For now, we'll return what we can calculate
+        
+        stats = {
+            "total_candidates": total_candidates,
+            "jobs_matched": 0,  # Would need match history tracking
+            "avg_match_score": 0.0,  # Would need match history tracking
+            "success_rate": 0.0  # Would need match history tracking
+        }
+        
+        return stats
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error fetching stats: {str(e)}")
+
+@app.post("/api/match", response_model=MatchResponse)
+async def find_matches(request: JobMatchRequest):
+    """Find matching candidates for a job description"""
+    import time
+    start_time = time.time()
+    
+    try:
+        # Generate embedding for job description
+        job_embedding = generate_embedding(request.job_text)
+        
+        # Query similar candidates from vector store
+        similar_candidates = query_similar_candidates(job_embedding, top_k=20)
+        
+        # Calculate relevance scores and rank candidates
+        ranked_candidates = []
+        for candidate in similar_candidates:
+            relevance_score = calculate_relevance_score(
+                request.job_text, 
+                candidate, 
+                candidate.get('similarity_score', 0.0)
+            )
+            candidate['relevance_score'] = relevance_score
+            ranked_candidates.append(candidate)
+        
+        # Sort by relevance score and take top 10
+        ranked_candidates.sort(key=lambda x: x['relevance_score'], reverse=True)
+        top_matches = ranked_candidates[:10]
+        
+        processing_time = time.time() - start_time
+        
+        return MatchResponse(
+            matches=top_matches,
+            processing_time=processing_time
+        )
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error finding matches: {str(e)}")
+
+@app.get("/api/explain/{candidate_id}", response_model=ExplanationResponse)
+async def get_explanation(candidate_id: str):
+    """Get explanation for why a candidate matches a job"""
+    try:
+        # Get candidate profile
+        candidate = get_candidate_by_id(candidate_id)
+        if not candidate:
+            raise HTTPException(status_code=404, detail="Candidate not found")
+        
+        # Generate explanation using LLM
+        explanation = generate_explanation("", candidate)  # Job text not needed for cached explanations
+        
+        return ExplanationResponse(
+            candidate_id=candidate_id,
+            explanation=explanation
+        )
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error generating explanation: {str(e)}")
+
+@app.get("/api/candidates")
+async def get_all_candidates():
+    """Get all candidates from the database"""
+    try:
+        from vector_store import get_all_candidates as fetch_all
+        
+        candidates = fetch_all()
+        
+        return {
+            "candidates": candidates,
+            "total": len(candidates)
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error fetching candidates: {str(e)}")
+
+@app.post("/api/candidates")
+async def upload_candidate(candidate: CandidateUpload):
+    """Upload a new candidate profile to the database"""
+    import time
+    
+    try:
+        # Generate unique ID for the candidate
+        candidate_id = f"cand_{uuid.uuid4().hex[:8]}"
+        
+        # Create text representation for embedding
+        candidate_text = f"""
+        Name: {candidate.name}
+        Skills: {', '.join(candidate.skills)}
+        Experience: {candidate.experience}
+        Education: {candidate.education}
+        Projects: {'; '.join(candidate.projects)}
+        """
+        
+        # Generate embedding
+        embedding = generate_embedding(candidate_text.strip())
+        
+        # Prepare metadata
+        metadata = {
+            "id": candidate_id,
+            "name": candidate.name,
+            "skills": candidate.skills,
+            "experience": candidate.experience,
+            "education": candidate.education,
+            "projects": candidate.projects
+        }
+        
+        # Store in vector database
+        store_candidate_embeddings(candidate_id, embedding, metadata)
+        
+        return {
+            "message": "Candidate uploaded successfully",
+            "candidate_id": candidate_id,
+            "total_candidates": get_collection_count()
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error uploading candidate: {str(e)}")
+
+
+@app.post("/api/candidates/upload-resume")
+async def upload_resume(
+    file: UploadFile = File(...),
+    name: str = Form(None)
+):
+    """Upload a candidate resume (PDF) and extract structured information"""
+    try:
+        # Validate file type
+        if not file.filename.endswith('.pdf'):
+            raise HTTPException(status_code=400, detail="Only PDF files are allowed")
+        
+        # Generate unique ID and filename
+        candidate_id = f"cand_{uuid.uuid4().hex[:8]}"
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        safe_filename = f"{candidate_id}_{timestamp}_{file.filename}"
+        file_path = os.path.join("uploads", "resumes", safe_filename)
+        
+        # Ensure upload directory exists
+        os.makedirs(os.path.dirname(file_path), exist_ok=True)
+        
+        # Save the uploaded file
+        with open(file_path, "wb") as buffer:
+            shutil.copyfileobj(file.file, buffer)
+        
+        # Validate PDF
+        if not validate_pdf(file_path):
+            os.remove(file_path)
+            raise HTTPException(status_code=400, detail="Invalid PDF file")
+        
+        # Extract text from PDF
+        resume_text = extract_text_from_pdf(file_path)
+        
+        if not resume_text or len(resume_text.strip()) < 50:
+            os.remove(file_path)
+            raise HTTPException(status_code=400, detail="Could not extract sufficient text from PDF")
+        
+        # Parse resume with AI to extract structured data
+        print("Parsing resume with AI...")
+        parsed_data = parse_resume_with_ai(resume_text)
+        
+        # Validate and clean parsed data, use provided name if parsed name is missing
+        parsed_data = validate_parsed_data(parsed_data, name)
+        
+        # Create searchable text from structured data
+        searchable_text = create_searchable_text(parsed_data)
+        
+        # Add original resume text for context
+        full_text = f"{searchable_text}\n\nOriginal Resume:\n{resume_text}"
+        
+        # Generate embedding from searchable text
+        embedding = generate_embedding(full_text[:8000])  # Limit to avoid token limits
+        
+        # Prepare metadata with structured fields
+        metadata = {
+            "id": candidate_id,
+            "name": parsed_data["name"],
+            "skills": parsed_data["skills"],
+            "experience": parsed_data["experience"],
+            "education": parsed_data["education"],
+            "projects": parsed_data["projects"],
+            "resume_file": safe_filename,
+            "upload_type": "pdf_resume",
+            "upload_date": datetime.now().isoformat()
+        }
+        
+        # Store in vector database
+        store_candidate_embeddings(candidate_id, embedding, metadata)
+        
+        return {
+            "message": "Resume uploaded and processed successfully",
+            "candidate_id": candidate_id,
+            "filename": safe_filename,
+            "extracted_text_length": len(resume_text),
+            "parsed_data": parsed_data,
+            "total_candidates": get_collection_count()
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        # Clean up file if error occurs
+        if 'file_path' in locals() and os.path.exists(file_path):
+            os.remove(file_path)
+        raise HTTPException(status_code=500, detail=f"Error processing resume: {str(e)}")
+
+
+@app.post("/api/candidates/scrape-url")
+async def scrape_profile_url_endpoint(
+    url: str = Form(...),
+    name: str = Form(None)
+):
+    """Scrape a profile URL, extract structured information, and save as PDF"""
+    try:
+        # Validate URL
+        if not validate_url(url):
+            raise HTTPException(status_code=400, detail="Invalid URL format")
+        
+        # Scrape the profile
+        profile_data = scrape_profile_smart(url)
+        
+        if not profile_data.get('success'):
+            raise HTTPException(status_code=400, detail="Failed to scrape profile URL")
+        
+        content = profile_data.get('content', '')
+        
+        if not content or len(content.strip()) < 50:
+            raise HTTPException(status_code=400, detail="Could not extract sufficient content from URL")
+        
+        # Generate unique ID
+        candidate_id = f"cand_{uuid.uuid4().hex[:8]}"
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        
+        # Parse profile content with AI based on platform
+        print(f"Parsing {profile_data.get('platform')} profile with AI...")
+        platform = profile_data.get('platform', 'generic')
+        
+        if platform == 'linkedin':
+            parsed_data = parse_linkedin_profile(content)
+        elif platform == 'github':
+            parsed_data = parse_github_profile(content)
+        else:
+            parsed_data = parse_resume_with_ai(content)
+        
+        # Validate and clean parsed data, use provided name or extracted name
+        parsed_data = validate_parsed_data(parsed_data, name)
+        
+        # Create searchable text from structured data
+        searchable_text = create_searchable_text(parsed_data)
+        
+        # Add URL and original content for context
+        full_text = f"{searchable_text}\n\nProfile URL: {url}\n\nOriginal Content:\n{content}"
+        
+        # Create PDF from scraped content
+        pdf_filename = f"{candidate_id}_{timestamp}_profile.pdf"
+        pdf_path = os.path.join("uploads", "profiles", pdf_filename)
+        
+        # Ensure upload directory exists
+        os.makedirs(os.path.dirname(pdf_path), exist_ok=True)
+        
+        # Create PDF with structured data
+        pdf_content = f"""
+Profile: {parsed_data['name']}
+
+URL: {url}
+Platform: {platform}
+
+Skills: {', '.join(parsed_data['skills'])}
+
+Experience: {parsed_data['experience']}
+
+Education: {parsed_data['education']}
+
+Projects:
+{chr(10).join('- ' + p for p in parsed_data['projects'])}
+
+---
+Original Content:
+{content}
+"""
+        
+        create_pdf_from_text(
+            text=pdf_content,
+            output_path=pdf_path,
+            title=f"Profile: {parsed_data['name']}"
+        )
+        
+        # Generate embedding from searchable text
+        embedding = generate_embedding(full_text[:8000])  # Limit to avoid token limits
+        
+        # Prepare metadata with structured fields
+        metadata = {
+            "id": candidate_id,
+            "name": parsed_data["name"],
+            "skills": parsed_data["skills"],
+            "experience": parsed_data["experience"],
+            "education": parsed_data["education"],
+            "projects": parsed_data["projects"],
+            "profile_url": url,
+            "profile_file": pdf_filename,
+            "platform": platform,
+            "upload_type": "url_profile",
+            "upload_date": datetime.now().isoformat()
+        }
+        
+        # Store in vector database
+        store_candidate_embeddings(candidate_id, embedding, metadata)
+        
+        return {
+            "message": "Profile scraped and saved successfully",
+            "candidate_id": candidate_id,
+            "url": url,
+            "platform": platform,
+            "pdf_filename": pdf_filename,
+            "extracted_text_length": len(content),
+            "parsed_data": parsed_data,
+            "total_candidates": get_collection_count()
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        # Clean up file if error occurs
+        if 'pdf_path' in locals() and os.path.exists(pdf_path):
+            os.remove(pdf_path)
+        raise HTTPException(status_code=500, detail=f"Error scraping profile: {str(e)}")
+
+
+@app.get("/api/candidates/{candidate_id}/file")
+async def get_candidate_file(candidate_id: str):
+    """Get the uploaded file for a candidate"""
+    try:
+        # Get candidate metadata
+        candidate = get_candidate_by_id(candidate_id)
+        
+        if not candidate:
+            raise HTTPException(status_code=404, detail="Candidate not found")
+        
+        # Check for resume file
+        if 'resume_file' in candidate:
+            file_path = os.path.join("uploads", "resumes", candidate['resume_file'])
+            if os.path.exists(file_path):
+                return FileResponse(
+                    file_path,
+                    media_type='application/pdf',
+                    filename=candidate['resume_file']
+                )
+        
+        # Check for profile file
+        if 'profile_file' in candidate:
+            file_path = os.path.join("uploads", "profiles", candidate['profile_file'])
+            if os.path.exists(file_path):
+                return FileResponse(
+                    file_path,
+                    media_type='application/pdf',
+                    filename=candidate['profile_file']
+                )
+        
+        raise HTTPException(status_code=404, detail="No file found for this candidate")
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error retrieving file: {str(e)}")
+
+
+@app.put("/api/candidates/{candidate_id}")
+async def update_candidate(candidate_id: str, candidate: CandidateUpload):
+    """Update an existing candidate profile"""
+    try:
+        # Check if candidate exists
+        existing_candidate = get_candidate_by_id(candidate_id)
+        
+        if not existing_candidate:
+            raise HTTPException(status_code=404, detail="Candidate not found")
+        
+        # Create text representation for embedding
+        candidate_text = f"""
+        Name: {candidate.name}
+        Skills: {', '.join(candidate.skills)}
+        Experience: {candidate.experience}
+        Education: {candidate.education}
+        Projects: {'; '.join(candidate.projects)}
+        """
+        
+        # Generate embedding
+        embedding = generate_embedding(candidate_text.strip())
+        
+        # Prepare updated metadata (preserve upload_type and files if they exist)
+        metadata = {
+            "id": candidate_id,
+            "name": candidate.name,
+            "skills": candidate.skills,
+            "experience": candidate.experience,
+            "education": candidate.education,
+            "projects": candidate.projects,
+            "updated_date": datetime.now().isoformat()
+        }
+        
+        # Preserve original upload metadata
+        if 'resume_file' in existing_candidate:
+            metadata['resume_file'] = existing_candidate['resume_file']
+        if 'profile_file' in existing_candidate:
+            metadata['profile_file'] = existing_candidate['profile_file']
+        if 'profile_url' in existing_candidate:
+            metadata['profile_url'] = existing_candidate['profile_url']
+        if 'upload_type' in existing_candidate:
+            metadata['upload_type'] = existing_candidate['upload_type']
+        if 'upload_date' in existing_candidate:
+            metadata['upload_date'] = existing_candidate['upload_date']
+        
+        # Update in vector database (delete and re-add with new embedding)
+        from vector_store import delete_candidate, store_candidate_embeddings
+        delete_candidate(candidate_id)
+        store_candidate_embeddings(candidate_id, embedding, metadata)
+        
+        return {
+            "message": "Candidate updated successfully",
+            "candidate_id": candidate_id,
+            "total_candidates": get_collection_count()
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error updating candidate: {str(e)}")
+
+
+@app.delete("/api/candidates/{candidate_id}")
+async def delete_candidate_endpoint(candidate_id: str):
+    """Delete a candidate from the database"""
+    try:
+        # Check if candidate exists
+        candidate = get_candidate_by_id(candidate_id)
+        
+        if not candidate:
+            raise HTTPException(status_code=404, detail="Candidate not found")
+        
+        # Delete associated files if they exist
+        if 'resume_file' in candidate:
+            file_path = os.path.join("uploads", "resumes", candidate['resume_file'])
+            if os.path.exists(file_path):
+                try:
+                    os.remove(file_path)
+                except Exception as e:
+                    print(f"Warning: Could not delete resume file: {e}")
+        
+        if 'profile_file' in candidate:
+            file_path = os.path.join("uploads", "profiles", candidate['profile_file'])
+            if os.path.exists(file_path):
+                try:
+                    os.remove(file_path)
+                except Exception as e:
+                    print(f"Warning: Could not delete profile file: {e}")
+        
+        # Delete from vector database
+        from vector_store import delete_candidate
+        delete_candidate(candidate_id)
+        
+        return {
+            "message": "Candidate deleted successfully",
+            "candidate_id": candidate_id,
+            "total_candidates": get_collection_count()
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error deleting candidate: {str(e)}")
+
+
+# ============= Screening Questions =============
+
+@app.post("/api/screening-questions", response_model=ScreeningQuestionsResponse)
+async def get_screening_questions(
+    request: ScreeningQuestionsRequest,
+    current_user: dict = Depends(get_current_user)
+):
+    """
+    Generate screening questions for a candidate based on job description.
+    
+    This endpoint generates 10 tailored screening questions to assess the candidate's
+    suitability for the specific job role.
+    """
+    try:
+        # Get candidate profile
+        candidate = get_candidate_by_id(request.candidate_id)
+        
+        if not candidate:
+            raise HTTPException(status_code=404, detail=f"Candidate {request.candidate_id} not found")
+        
+        # Generate screening questions
+        questions = generate_screening_questions(candidate, request.job_text)
+        
+        return ScreeningQuestionsResponse(
+            candidate_id=request.candidate_id,
+            candidate_name=candidate.get('name', 'Unknown'),
+            questions=questions
+        )
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error generating screening questions: {str(e)}")
+
+
+@app.post("/api/evaluate-assessment", response_model=AssessmentEvaluationResponse)
+async def evaluate_candidate_assessment(
+    request: AssessmentEvaluationRequest,
+    current_user: dict = Depends(get_current_user)
+):
+    """
+    Evaluate a candidate's assessment answers using LLM.
+    
+    This endpoint:
+    - Scores each answer out of 10
+    - Calculates average and total scores
+    - Provides overall assessment
+    - Identifies strengths and areas for improvement
+    - Gives hiring recommendations
+    """
+    try:
+        print(f"🚀 Evaluation request received for candidate: {request.candidate_id}")
+        print(f"📝 Job text length: {len(request.job_text)}")
+        print(f"📊 Number of answers: {len(request.answers)}")
+        
+        # Get candidate profile
+        candidate = get_candidate_by_id(request.candidate_id)
+        
+        if not candidate:
+            print(f"❌ Candidate not found: {request.candidate_id}")
+            raise HTTPException(status_code=404, detail=f"Candidate {request.candidate_id} not found")
+        
+        print(f"✅ Candidate found: {candidate.get('name', 'Unknown')}")
+        print(f"🤖 Starting LLM evaluation...")
+        
+        # Evaluate the assessment
+        evaluation = evaluate_assessment(candidate, request.job_text, request.answers)
+        
+        print(f"✅ LLM evaluation complete")
+        print(f"📈 Average score: {evaluation.get('average_score', 0.0)}")
+        print(f"🎯 Hiring recommendation: {evaluation.get('hiring_recommendation', 'N/A')}")
+        
+        response = AssessmentEvaluationResponse(
+            candidate_id=request.candidate_id,
+            candidate_name=candidate.get('name', 'Unknown'),
+            job_title=evaluation.get('job_title', 'Position'),
+            question_scores=evaluation.get('question_scores', []),
+            average_score=evaluation.get('average_score', 0.0),
+            total_score=evaluation.get('total_score', 0.0),
+            overall_assessment=evaluation.get('overall_assessment', ''),
+            strengths=evaluation.get('strengths', []),
+            areas_for_improvement=evaluation.get('areas_for_improvement', []),
+            recommendations=evaluation.get('recommendations', []),
+            hiring_recommendation=evaluation.get('hiring_recommendation', 'Recommend with Reservations')
+        )
+        
+        print(f"📤 Sending response to frontend")
+        return response
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        print(f"❌ Error in evaluation endpoint: {str(e)}")
+        import traceback
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail=f"Error evaluating assessment: {str(e)}")
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(
+        "main:app", 
+        host=os.getenv("BACKEND_HOST", "0.0.0.0"), 
+        port=int(os.getenv("BACKEND_PORT", 8000)), 
+        reload=True
+    )
