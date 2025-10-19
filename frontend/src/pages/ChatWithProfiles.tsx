@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { Send, Loader2, User, Bot, Users, Sparkles, Search, List, Filter, X, Eye } from 'lucide-react';
+import { Send, Loader2, User, Bot, Users, Sparkles, Search, List, X, Eye } from 'lucide-react';
 import { 
   sendChatMessage, 
   searchProfiles, 
@@ -37,7 +37,7 @@ export function ChatWithProfiles() {
   const [selectedProfile, setSelectedProfile] = useState<ProfileDetails | null>(null);
   const [showProfileDetails, setShowProfileDetails] = useState(false);
   const [minSimilarity, setMinSimilarity] = useState(0.0);
-  const [currentPage, setCurrentPage] = useState(0);
+  const [currentPage] = useState(0);
   const [totalProfiles, setTotalProfiles] = useState(0);
 
   // Auto-scroll to bottom when new messages arrive

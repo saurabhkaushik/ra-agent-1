@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { 
   getAdminStats, 
   getUsers, 
@@ -9,7 +9,6 @@ import {
   type AdminStats,
   type User,
   type UserRole,
-  type ActivityLog,
   type UserListResponse,
   type ActivityLogListResponse
 } from '../services/api';
@@ -19,7 +18,6 @@ import {
   Users, 
   Activity, 
   UserPlus, 
-  Edit, 
   Trash2, 
   Shield,
   TrendingUp,
@@ -27,8 +25,7 @@ import {
   AlertCircle,
   CheckCircle,
   XCircle,
-  Search,
-  X
+  Search
 } from 'lucide-react';
 
 export default function AdminDashboard() {
@@ -55,7 +52,7 @@ export default function AdminDashboard() {
   const [savingUser, setSavingUser] = useState(false);
   
   // Activity filters
-  const [activitySearch, setActivitySearch] = useState('');
+  // const [activitySearch, setActivitySearch] = useState('');
 
   useEffect(() => {
     loadData();
