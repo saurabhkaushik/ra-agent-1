@@ -1,11 +1,17 @@
 import React, { createContext, useContext, useState, useEffect, type ReactNode } from 'react';
 import { jwtDecode } from 'jwt-decode';
 
+export type UserRole = 'recruiter' | 'manager' | 'admin';
+
 interface User {
+  id?: number;
   email: string;
-  name: string;
-  picture: string;
-  provider: string;
+  name?: string;
+  full_name?: string;
+  picture?: string;
+  provider?: string;
+  role?: UserRole;
+  active?: boolean;
 }
 
 interface AuthContextType {
@@ -15,6 +21,7 @@ interface AuthContextType {
   isLoading: boolean;
   login: (token: string) => void;
   logout: () => void;
+  hasRole: (roles: UserRole[]) => boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -92,6 +99,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     setToken(null);
   };
 
+  const hasRole = (roles: UserRole[]): boolean => {
+    if (!user || !user.role) return false;
+    return roles.includes(user.role);
+  };
+
   const value: AuthContextType = {
     user,
     token,
@@ -99,6 +111,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     isLoading,
     login,
     logout,
+    hasRole,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

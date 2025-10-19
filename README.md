@@ -1,6 +1,6 @@
-# Semantic Job-Candidate Matching Engine
+# RA Agent - AI-Powered Recruitment Platform
 
-An LLM-powered semantic matching system that aligns job descriptions and candidate profiles using embeddings and intelligent ranking.
+An intelligent recruitment platform that revolutionizes candidate-job matching through semantic understanding, AI-powered screening, assessment, and interactive chat capabilities. Built with modern web technologies and powered by Google Gemini AI.
 
 ## 🚀 Quick Deploy to Cloud
 
@@ -57,31 +57,46 @@ This application uses Google Gemini's embedding and language models to perform s
 - **HTTP Client:** Axios
 - **Build Tool:** Vite
 
-## Features
+## ✨ Key Features
 
-### Authentication & Security
-- **OAuth 2.0 Login:** Sign in with Google or LinkedIn
-- **JWT Token Management:** Secure session handling
-- **Protected Routes:** Authentication-required pages
-- **User Profile Display:** Show logged-in user information
-- **Automatic Token Validation:** Token expiry and refresh handling
+### 🔐 Secure Authentication & User Management
+- **OAuth 2.0 Integration:** Sign in with Google or LinkedIn
+- **JWT Token Management:** Secure session handling with automatic validation
+- **Role-Based Access Control:** Recruiter, Manager, and Admin roles
+- **Activity Logging:** Comprehensive audit trail of all user actions
+- **Admin Dashboard:** User management and system monitoring
 
-### Core Functionality
-
-- **Semantic Matching:** Uses embeddings to find candidates based on meaning, not just keywords
+### 🎯 Intelligent Job-Candidate Matching
+- **Semantic Understanding:** AI embeddings find candidates based on meaning, not just keywords
 - **Multi-Factor Ranking:** Combines semantic similarity (60%), keyword overlap (25%), and experience match (15%)
-- **AI Explanations:** Generates natural language explanations for why candidates match
+- **AI Explanations:** Natural language explanations for why candidates match
 - **Real-time Search:** Fast vector similarity search with ChromaDB
 
-### Candidate Upload Options
+### 📄 Advanced Candidate Management
+- **Multiple Upload Methods:**
+  - Manual profile entry
+  - PDF resume upload with AI text extraction
+  - LinkedIn/GitHub profile URL scraping
+  - Automatic file storage and semantic indexing
+- **Vector Database Storage:** All candidates stored as searchable embeddings
+- **Mock Data Included:** 30 diverse candidate profiles for immediate testing
 
-- **Manual Entry:** Traditional form-based candidate input
-- **PDF Resume Upload:** Upload PDF resumes with automatic text extraction
-- **Profile URL Scraping:** Scrape LinkedIn, GitHub, and other profile URLs
-- **File Storage:** All uploaded files and scraped profiles saved as PDFs
-- **Semantic Indexing:** All upload methods create searchable embeddings
-- **Modern UI:** Clean, responsive interface with Tailwind and Shadcn UI
-- **Mock Data:** Pre-loaded with 30 diverse candidate profiles for testing
+### 🤖 AI-Powered Screening & Assessment
+- **Candidate Screening:** Generate 10 tailored screening questions based on job requirements
+- **Voice-Enabled Assessment:** Record answers using browser speech-to-text API
+- **AI Evaluation:** Automated scoring and feedback for candidate responses
+- **Comprehensive Reports:** Detailed assessment reports with scores and recommendations
+
+### 💬 Interactive Chat with Profiles
+- **RAG-Powered Chat:** Ask questions about candidates using natural language
+- **Context-Aware Responses:** AI responses based on relevant candidate information
+- **Vector Search Integration:** Automatically finds relevant candidates for each query
+
+### 🎨 Modern User Experience
+- **Dark Theme:** Cursor-inspired dark theme for comfortable viewing
+- **Responsive Design:** Works seamlessly on desktop and mobile devices
+- **Real-time Dashboard:** Live statistics and system health monitoring
+- **Intuitive Navigation:** Clean, organized interface with role-based menus
 
 ## Setup Instructions
 
@@ -178,117 +193,157 @@ npm run dev
 
 The frontend will start on `http://localhost:5173` (or another port if 5173 is busy).
 
-## Usage
+## 🚀 Quick Start
 
-1. **Start both servers** (backend and frontend)
+### 1. **Deploy to Cloud (Recommended)**
+```bash
+./deploy.sh
+```
+See [DEPLOY_QUICKSTART.md](./DEPLOY_QUICKSTART.md) for detailed cloud deployment instructions.
 
-2. **Open the application** in your browser at `http://localhost:5173`
+### 2. **Local Development Setup**
 
-3. **Sign in** with Google or LinkedIn OAuth
-
-4. **Navigate to Job Matching** from the left sidebar
-
-5. **Enter a job description** in the form (minimum 50 characters). Example:
-   ```
-   We are looking for a Senior Full Stack Developer with 5+ years of experience 
-   in React, Node.js, and TypeScript. The ideal candidate should have experience 
-   with cloud platforms (AWS/Azure), microservices architecture, and modern DevOps 
-   practices. Strong problem-solving skills and ability to work in an agile 
-   environment are essential.
-   ```
-
-4. **Click "Find Matches"** to see ranked candidates
-
-5. **Click "Explain"** on any candidate to see an AI-generated explanation of why they match
-
-## API Endpoints
-
-### `POST /api/match`
-Find matching candidates for a job description.
-
-**Request:**
-```json
-{
-  "job_text": "Job description here..."
-}
+**Backend Setup:**
+```bash
+cd backend
+python -m venv venv
+source venv/bin/activate  # On Windows: venv\Scripts\activate
+pip install -r requirements.txt
+cp env.example.txt .env
+# Edit .env with your API keys and OAuth credentials
+python main.py
 ```
 
-**Response:**
-```json
-{
-  "matches": [
-    {
-      "id": "cand_001",
-      "name": "John Doe",
-      "skills": ["Python", "React", "AWS"],
-      "experience": "5 years",
-      "education": "BS in Computer Science",
-      "relevance_score": 0.87
-    }
-  ],
-  "processing_time": 1.23
-}
+**Frontend Setup:**
+```bash
+cd frontend
+npm install
+npm run dev
 ```
 
-### `GET /api/explain/{candidate_id}`
-Get explanation for a candidate match.
+### 3. **Access the Application**
+- Open `http://localhost:5173` in your browser
+- Sign in with Google or LinkedIn OAuth
+- Start exploring the features!
 
-**Response:**
-```json
-{
-  "candidate_id": "cand_001",
-  "explanation": "John Doe is a strong match with 5 years of experience..."
-}
-```
+## 📖 User Guide
 
-### `GET /health`
-Check backend health and status.
+### For Recruiters
+1. **Job Matching**: Enter job descriptions and find AI-ranked candidates
+2. **Candidate Screening**: Generate tailored screening questions
+3. **Candidate Assessment**: Conduct voice-enabled assessments with AI evaluation
+4. **Chat with Profiles**: Ask questions about candidates using natural language
 
-**Response:**
-```json
-{
-  "status": "healthy",
-  "candidate_count": 30,
-  "message": "Semantic matching engine is running"
-}
-```
+### For Administrators
+1. **Admin Dashboard**: Manage users and monitor system activity
+2. **User Management**: Create, edit, and manage user accounts
+3. **Activity Monitoring**: Review system usage and user actions
+4. **System Health**: Monitor performance and troubleshoot issues
 
-## Project Structure
+### Example Workflow
+1. **Login** → Navigate to "Job Matching"
+2. **Enter Job Description** → Minimum 50 characters
+3. **Find Matches** → AI ranks candidates by relevance
+4. **Review Results** → See ranked list with scores
+5. **Get Explanations** → Click "Explain" for AI-generated insights
+6. **Screen Candidates** → Generate screening questions
+7. **Assess Candidates** → Conduct voice-enabled assessments
+8. **Chat with Profiles** → Ask questions about candidates
+
+## 🔌 API Endpoints
+
+### Core Matching & AI Features
+- `POST /api/match` - Find matching candidates for job descriptions
+- `GET /api/explain/{id}` - Get AI explanations for candidate matches
+- `POST /api/screening-questions` - Generate tailored screening questions
+- `POST /api/evaluate-assessment` - Evaluate candidate assessment responses
+- `POST /api/chat` - Chat with candidate profiles using RAG
+- `GET /api/stats` - Get dashboard statistics
+
+### Authentication & User Management
+- `POST /auth/register` - User registration
+- `POST /auth/login` - User login (email/password)
+- `GET /auth/me` - Get current user information
+- `POST /auth/logout` - User logout
+- `GET /auth/callback/google` - Google OAuth callback
+- `GET /auth/callback/linkedin` - LinkedIn OAuth callback
+
+### Admin & System Management
+- `GET /admin/stats` - Admin dashboard statistics
+- `GET /admin/users` - List all users (admin only)
+- `POST /admin/users` - Create new user (admin only)
+- `PUT /admin/users/{id}` - Update user (admin only)
+- `DELETE /admin/users/{id}` - Delete user (admin only)
+- `GET /admin/activity` - Get activity logs (admin only)
+
+### System Health
+- `GET /health` - Check backend health and status
+- `GET /` - API root endpoint
+
+## 📁 Project Structure
 
 ```
 ra-agent-1/
-├── backend/
-│   ├── main.py              # FastAPI application and routes
-│   ├── embeddings.py        # Gemini embedding generation
-│   ├── vector_store.py      # ChromaDB integration
-│   ├── ranker.py            # Multi-factor relevance scoring
-│   ├── explainer.py         # LLM explanation generation
-│   ├── models.py            # Pydantic schemas
-│   ├── mock_data.py         # Mock candidate data
-│   ├── requirements.txt     # Python dependencies
-│   └── env_example.txt      # Environment variables template
-├── frontend/
+├── backend/                          # FastAPI Backend
+│   ├── main.py                       # Main application and routes
+│   ├── auth_routes.py                # Authentication endpoints
+│   ├── admin_routes.py              # Admin management endpoints
+│   ├── database.py                   # Database configuration
+│   ├── db_models.py                  # SQLAlchemy models
+│   ├── auth_utils.py                 # Authentication utilities
+│   ├── activity_logger.py             # Activity logging
+│   ├── embeddings.py                  # Gemini embedding generation
+│   ├── vector_store.py               # ChromaDB integration
+│   ├── ranker.py                     # Multi-factor relevance scoring
+│   ├── explainer.py                  # LLM explanation generation
+│   ├── screening.py                   # Screening questions generation
+│   ├── assessment.py                 # Assessment evaluation
+│   ├── rag_chat.py                   # RAG chat functionality
+│   ├── pdf_processor.py              # PDF processing
+│   ├── resume_parser.py              # Resume parsing
+│   ├── url_scraper.py                # Profile URL scraping
+│   ├── models.py                     # Pydantic schemas
+│   ├── mock_data.py                  # Mock candidate data
+│   ├── requirements.txt              # Python dependencies
+│   └── env.example.txt               # Environment variables template
+├── frontend/                         # React Frontend
 │   ├── src/
-│   │   ├── components/      # React components
-│   │   │   ├── ui/          # Shadcn UI components
-│   │   │   ├── JobInputForm.tsx
-│   │   │   ├── MatchResultsTable.tsx
-│   │   │   └── CandidateCard.tsx
-│   │   ├── pages/
-│   │   │   └── SemanticMatcher.tsx
+│   │   ├── components/                # React components
+│   │   │   ├── ui/                   # Shadcn UI components
+│   │   │   ├── JobInputForm.tsx      # Job input form
+│   │   │   ├── MatchResultsTable.tsx # Results display
+│   │   │   ├── ScreeningQuestionsModal.tsx # Screening modal
+│   │   │   ├── AssessmentReportModal.tsx # Assessment report
+│   │   │   └── Navigation.tsx        # Navigation sidebar
+│   │   ├── pages/                    # Page components
+│   │   │   ├── Dashboard.tsx         # Main dashboard
+│   │   │   ├── JobMatching.tsx       # Job matching page
+│   │   │   ├── CandidateScreening.tsx # Screening page
+│   │   │   ├── CandidateAssessment.tsx # Assessment page
+│   │   │   ├── ChatWithProfiles.tsx  # Chat page
+│   │   │   ├── Login.tsx             # Login page
+│   │   │   ├── Register.tsx          # Registration page
+│   │   │   ├── AdminDashboard.tsx    # Admin dashboard
+│   │   │   └── AuthCallback.tsx      # OAuth callback
 │   │   ├── services/
-│   │   │   └── api.ts       # API client
-│   │   ├── store/
-│   │   │   └── matchStore.ts # Zustand store
+│   │   │   └── api.ts                # API client
+│   │   ├── contexts/
+│   │   │   └── AuthContext.tsx       # Authentication context
+│   │   ├── config/
+│   │   │   └── api.ts                # API configuration
 │   │   ├── lib/
-│   │   │   └── utils.ts     # Utility functions
-│   │   ├── App.tsx
-│   │   ├── main.tsx
-│   │   └── index.css
-│   ├── package.json
-│   ├── tailwind.config.js
-│   └── vite.config.ts
-└── README.md
+│   │   │   └── utils.ts              # Utility functions
+│   │   ├── App.tsx                   # Main app component
+│   │   ├── main.tsx                  # App entry point
+│   │   └── index.css                 # Global styles
+│   ├── package.json                  # Node.js dependencies
+│   ├── tailwind.config.js            # Tailwind configuration
+│   └── vite.config.ts                # Vite configuration
+├── deploy.sh                         # Cloud deployment script
+├── docker-compose.local.yml          # Local Docker setup
+├── cloudbuild.yaml                   # Google Cloud Build config
+├── README.md                         # This file
+└── PRODUCT_DOCUMENTATION.md          # Comprehensive product docs
 ```
 
 ## How It Works
@@ -379,26 +434,32 @@ Edit `frontend/src/index.css` to customize the color scheme using CSS variables.
 - Check backend logs for errors
 - Verify ChromaDB has candidates: `GET http://localhost:8000/health`
 
-## Documentation
+## 📚 Documentation
 
-### 🚀 Deployment
+### 📖 Product Documentation
+- [**Product Documentation**](./PRODUCT_DOCUMENTATION.md) - Comprehensive product overview, features, and user guides
+- [**Quickstart Guide**](./QUICKSTART.md) - Quick local setup instructions
+- [**OAuth Setup Guide**](./OAUTH_SETUP.md) - Detailed OAuth configuration for Google and LinkedIn
+
+### 🚀 Deployment & Infrastructure
 - [**Deploy Quickstart**](./DEPLOY_QUICKSTART.md) - ⚡ Deploy to Google Cloud Run in 10 minutes
 - [**Deployment Guide**](./DEPLOYMENT_GUIDE.md) - Complete deployment documentation
 - [**Production Setup**](./PRODUCTION_SETUP.md) - Production configuration and best practices
 - [**Deployment Summary**](./DEPLOYMENT_SUMMARY.md) - Overview of all deployment files
 
-### 🛠️ Development
+### 🛠️ Development & Technical
 - [**Project Summary**](./PROJECT_SUMMARY.md) - Detailed project overview
 - [**Implementation Plan**](./IMPLEMENTATION_PLAN.md) - Development plan and milestones
 - [**Troubleshooting Guide**](./TROUBLESHOOTING.md) - Common issues and fixes
-- [**Quickstart Guide**](./QUICKSTART.md) - Quick local setup instructions
-
-### ✨ Features
-- [**OAuth Setup Guide**](./OAUTH_SETUP.md) - Detailed OAuth configuration for Google and LinkedIn
 - [**Frontend Features**](./FRONTEND_FEATURES.md) - Dashboard and UI documentation
+
+### ✨ Feature Documentation
 - [**Authentication Feature**](./AUTHENTICATION_FEATURE.md) - Authentication system documentation
 - [**Resume Upload Feature**](./RESUME_UPLOAD_FEATURE.md) - PDF upload and URL scraping documentation
 - [**AI Parsing Feature**](./AI_PARSING_FEATURE.md) - AI-powered data extraction documentation
+- [**Candidate Screening Feature**](./CANDIDATE_SCREENING_FEATURE.md) - Screening questions generation
+- [**Candidate Assessment Feature**](./CANDIDATE_ASSESSMENT_FEATURE.md) - Voice-enabled assessments
+- [**Chat with Profiles Feature**](./CHAT_WITH_PROFILES_FEATURE.md) - RAG-powered candidate chat
 
 ## License
 

@@ -27,6 +27,9 @@ client = chromadb.PersistentClient(
 # Collection name for candidates
 COLLECTION_NAME = "candidates"
 
+# Global collection instance
+collection = None
+
 def get_or_create_collection():
     """Get or create the candidates collection"""
     try:
@@ -240,4 +243,7 @@ def delete_candidate(candidate_id: str) -> bool:
     except Exception as e:
         print(f"Error deleting candidate: {e}")
         return False
+
+# Initialize the global collection
+collection = get_or_create_collection()
 

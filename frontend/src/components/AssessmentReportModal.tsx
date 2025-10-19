@@ -37,17 +37,17 @@ export function AssessmentReportModal({ isOpen, onClose, report }: AssessmentRep
   }
 
   const getScoreColor = (score: number): string => {
-    if (score >= 8) return 'text-green-600';
-    if (score >= 6) return 'text-blue-600';
-    if (score >= 4) return 'text-orange-600';
-    return 'text-red-600';
+    if (score >= 8) return 'text-green-500';
+    if (score >= 6) return 'text-blue-500';
+    if (score >= 4) return 'text-orange-500';
+    return 'text-red-500';
   };
 
   const getScoreBgColor = (score: number): string => {
-    if (score >= 8) return 'bg-green-100 border-green-300';
-    if (score >= 6) return 'bg-blue-100 border-blue-300';
-    if (score >= 4) return 'bg-orange-100 border-orange-300';
-    return 'bg-red-100 border-red-300';
+    if (score >= 8) return 'bg-green-500/10 border-green-500/20';
+    if (score >= 6) return 'bg-blue-500/10 border-blue-500/20';
+    if (score >= 4) return 'bg-orange-500/10 border-orange-500/20';
+    return 'bg-red-500/10 border-red-500/20';
   };
 
   const getRecommendationBadge = (recommendation: string) => {
@@ -81,36 +81,36 @@ export function AssessmentReportModal({ isOpen, onClose, report }: AssessmentRep
 
         <div className="space-y-6 py-4">
           {/* Summary Card */}
-          <div className="bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-200 rounded-lg p-6">
+          <div className="bg-primary/10 border border-primary/20 rounded-lg p-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
               {/* Candidate Info */}
               <div>
-                <p className="text-sm text-gray-600 mb-1">Candidate</p>
-                <p className="text-lg font-bold text-gray-900">{report.candidate_name}</p>
-                <p className="text-sm text-gray-600 mt-1">Position: {report.job_title}</p>
+                <p className="text-sm text-muted-foreground mb-1">Candidate</p>
+                <p className="text-lg font-bold text-foreground">{report.candidate_name}</p>
+                <p className="text-sm text-muted-foreground mt-1">Position: {report.job_title}</p>
               </div>
 
               {/* Average Score */}
               <div>
-                <p className="text-sm text-gray-600 mb-2">Average Score</p>
+                <p className="text-sm text-muted-foreground mb-2">Average Score</p>
                 <div className="flex items-baseline gap-2">
                   <span className={`text-4xl font-bold ${getScoreColor(report.average_score)}`}>
                     {report.average_score.toFixed(1)}
                   </span>
-                  <span className="text-xl text-gray-500">/10</span>
+                  <span className="text-xl text-muted-foreground">/10</span>
                 </div>
                 <Progress value={averagePercentage} className="mt-2 h-2" />
               </div>
 
               {/* Hiring Recommendation */}
               <div>
-                <p className="text-sm text-gray-600 mb-2">Recommendation</p>
+                <p className="text-sm text-muted-foreground mb-2">Recommendation</p>
                 <Badge
                   className={`${getRecommendationBadge(report.hiring_recommendation).color} text-white px-4 py-2 text-sm`}
                 >
                   {report.hiring_recommendation}
                 </Badge>
-                <p className="text-xs text-gray-600 mt-2">
+                <p className="text-xs text-muted-foreground mt-2">
                   Total Score: {report.total_score}/100
                 </p>
               </div>
@@ -118,26 +118,26 @@ export function AssessmentReportModal({ isOpen, onClose, report }: AssessmentRep
           </div>
 
           {/* Overall Assessment */}
-          <div className="bg-white border rounded-lg p-6">
-            <h3 className="text-lg font-semibold mb-3 flex items-center gap-2">
+          <div className="bg-card border border-border rounded-lg p-6">
+            <h3 className="text-lg font-semibold text-foreground mb-3 flex items-center gap-2">
               <FileText className="w-5 h-5 text-primary" />
               Overall Assessment
             </h3>
-            <p className="text-gray-700 leading-relaxed">{report.overall_assessment}</p>
+            <p className="text-foreground leading-relaxed">{report.overall_assessment}</p>
           </div>
 
           {/* Strengths and Areas for Improvement */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Strengths */}
-            <div className="bg-green-50 border border-green-200 rounded-lg p-6">
-              <h3 className="text-lg font-semibold mb-3 flex items-center gap-2 text-green-900">
+            <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-6">
+              <h3 className="text-lg font-semibold mb-3 flex items-center gap-2 text-green-500">
                 <TrendingUp className="w-5 h-5" />
                 Strengths
               </h3>
               <ul className="space-y-2">
                 {report.strengths.map((strength, index) => (
-                  <li key={index} className="flex items-start gap-2 text-green-800">
-                    <CheckCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                  <li key={index} className="flex items-start gap-2 text-foreground">
+                    <CheckCircle className="w-4 h-4 mt-0.5 flex-shrink-0 text-green-500" />
                     <span className="text-sm">{strength}</span>
                   </li>
                 ))}
@@ -145,15 +145,15 @@ export function AssessmentReportModal({ isOpen, onClose, report }: AssessmentRep
             </div>
 
             {/* Areas for Improvement */}
-            <div className="bg-orange-50 border border-orange-200 rounded-lg p-6">
-              <h3 className="text-lg font-semibold mb-3 flex items-center gap-2 text-orange-900">
+            <div className="bg-orange-500/10 border border-orange-500/20 rounded-lg p-6">
+              <h3 className="text-lg font-semibold mb-3 flex items-center gap-2 text-orange-500">
                 <TrendingDown className="w-5 h-5" />
                 Areas for Improvement
               </h3>
               <ul className="space-y-2">
                 {report.areas_for_improvement.map((area, index) => (
-                  <li key={index} className="flex items-start gap-2 text-orange-800">
-                    <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                  <li key={index} className="flex items-start gap-2 text-foreground">
+                    <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0 text-orange-500" />
                     <span className="text-sm">{area}</span>
                   </li>
                 ))}
@@ -162,15 +162,15 @@ export function AssessmentReportModal({ isOpen, onClose, report }: AssessmentRep
           </div>
 
           {/* Recommendations */}
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-6">
-            <h3 className="text-lg font-semibold mb-3 flex items-center gap-2 text-blue-900">
+          <div className="bg-primary/10 border border-primary/20 rounded-lg p-6">
+            <h3 className="text-lg font-semibold mb-3 flex items-center gap-2 text-primary">
               <Award className="w-5 h-5" />
               Recommendations
             </h3>
             <ul className="space-y-2">
               {report.recommendations.map((recommendation, index) => (
-                <li key={index} className="flex items-start gap-2 text-blue-800">
-                  <span className="w-6 h-6 bg-blue-600 text-white rounded-full flex items-center justify-center text-xs font-semibold flex-shrink-0 mt-0.5">
+                <li key={index} className="flex items-start gap-2 text-foreground">
+                  <span className="w-6 h-6 bg-primary text-white rounded-full flex items-center justify-center text-xs font-semibold flex-shrink-0 mt-0.5">
                     {index + 1}
                   </span>
                   <span className="text-sm">{recommendation}</span>
@@ -180,8 +180,8 @@ export function AssessmentReportModal({ isOpen, onClose, report }: AssessmentRep
           </div>
 
           {/* Question-by-Question Scores */}
-          <div className="bg-white border rounded-lg p-6">
-            <h3 className="text-lg font-semibold mb-4">Question Scores</h3>
+          <div className="bg-card border border-border rounded-lg p-6">
+            <h3 className="text-lg font-semibold text-foreground mb-4">Question Scores</h3>
             <div className="space-y-4">
               {report.question_scores.map((qScore, index) => (
                 <div
@@ -191,11 +191,11 @@ export function AssessmentReportModal({ isOpen, onClose, report }: AssessmentRep
                   <div className="flex items-start justify-between gap-4 mb-2">
                     <div className="flex-1">
                       <div className="flex items-start gap-3">
-                        <span className="flex-shrink-0 w-7 h-7 bg-white rounded-full flex items-center justify-center text-sm font-semibold">
+                        <span className="flex-shrink-0 w-7 h-7 bg-accent rounded-full flex items-center justify-center text-sm font-semibold text-foreground">
                           {index + 1}
                         </span>
                         <div className="flex-1">
-                          <p className="font-medium text-gray-900">{qScore.question}</p>
+                          <p className="font-medium text-foreground">{qScore.question}</p>
                         </div>
                       </div>
                     </div>
@@ -203,22 +203,22 @@ export function AssessmentReportModal({ isOpen, onClose, report }: AssessmentRep
                       <div className={`text-2xl font-bold ${getScoreColor(qScore.score)}`}>
                         {qScore.score.toFixed(1)}
                       </div>
-                      <div className="text-xs text-gray-600">out of 10</div>
+                      <div className="text-xs text-muted-foreground">out of 10</div>
                     </div>
                   </div>
 
                   {/* Answer */}
                   <div className="ml-10 mt-3 mb-3">
-                    <p className="text-xs font-semibold text-gray-600 mb-1">Answer:</p>
-                    <p className="text-sm text-gray-700 bg-white/60 rounded p-2 italic">
+                    <p className="text-xs font-semibold text-muted-foreground mb-1">Answer:</p>
+                    <p className="text-sm text-foreground bg-background/60 rounded p-2 italic">
                       {qScore.answer || '[No answer provided]'}
                     </p>
                   </div>
 
                   {/* Feedback */}
                   <div className="ml-10">
-                    <p className="text-xs font-semibold text-gray-600 mb-1">Feedback:</p>
-                    <p className="text-sm text-gray-800">{qScore.feedback}</p>
+                    <p className="text-xs font-semibold text-muted-foreground mb-1">Feedback:</p>
+                    <p className="text-sm text-foreground">{qScore.feedback}</p>
                   </div>
                 </div>
               ))}
@@ -227,8 +227,8 @@ export function AssessmentReportModal({ isOpen, onClose, report }: AssessmentRep
         </div>
 
         {/* Footer Actions */}
-        <div className="flex items-center justify-between pt-4 border-t">
-          <div className="text-xs text-gray-500">
+        <div className="flex items-center justify-between pt-4 border-t border-border">
+          <div className="text-xs text-muted-foreground">
             Generated on {new Date().toLocaleDateString()} at {new Date().toLocaleTimeString()}
           </div>
           <div className="flex gap-3">

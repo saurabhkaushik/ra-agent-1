@@ -67,7 +67,7 @@ export function CandidateCard() {
           )}
 
           {/* AI Explanation */}
-          <div className="space-y-2 border-t pt-4">
+          <div className="space-y-2 border-t border-border pt-4">
             <div className="text-sm font-semibold">Why This Candidate Matches</div>
             {explanationLoading ? (
               <div className="flex items-center gap-2 py-4">

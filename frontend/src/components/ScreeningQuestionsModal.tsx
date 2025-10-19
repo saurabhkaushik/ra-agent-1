@@ -62,22 +62,22 @@ export function ScreeningQuestionsModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50 p-4">
-      <div className="relative w-full max-w-4xl max-h-[90vh] bg-white rounded-lg shadow-xl flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+      <div className="relative w-full max-w-4xl max-h-[90vh] bg-card rounded-lg shadow-2xl flex flex-col border-2 border-border">
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-gray-200">
+        <div className="flex items-center justify-between p-6 border-b border-border">
           <div>
-            <h2 className="text-2xl font-bold text-gray-900">Screening Questions</h2>
-            <p className="text-sm text-gray-600 mt-1">
+            <h2 className="text-2xl font-bold text-foreground">Screening Questions</h2>
+            <p className="text-sm text-muted-foreground mt-1">
               For candidate: <span className="font-semibold">{candidateName}</span>
             </p>
           </div>
           <button
             onClick={onClose}
-            className="p-2 hover:bg-gray-100 rounded-lg transition-colors"
+            className="p-2 hover:bg-accent rounded-lg transition-colors"
             aria-label="Close"
           >
-            <X className="w-6 h-6 text-gray-500" />
+            <X className="w-6 h-6 text-muted-foreground" />
           </button>
         </div>
 
@@ -85,17 +85,17 @@ export function ScreeningQuestionsModal({
         <div className="flex-1 overflow-y-auto p-6">
           {isLoading && (
             <div className="flex flex-col items-center justify-center py-12">
-              <Loader2 className="w-12 h-12 text-blue-600 animate-spin mb-4" />
-              <p className="text-gray-600">Generating tailored screening questions...</p>
+              <Loader2 className="w-12 h-12 text-primary animate-spin mb-4" />
+              <p className="text-muted-foreground">Generating tailored screening questions...</p>
             </div>
           )}
 
           {error && (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-              <p className="text-red-800">{error}</p>
+            <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-4">
+              <p className="text-destructive">{error}</p>
               <button
                 onClick={fetchScreeningQuestions}
-                className="mt-3 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+                className="mt-3 px-4 py-2 bg-destructive text-white rounded-lg hover:bg-destructive/90 transition-colors"
               >
                 Try Again
               </button>
@@ -105,16 +105,16 @@ export function ScreeningQuestionsModal({
           {!isLoading && !error && questions.length > 0 && (
             <div className="space-y-4">
               <div className="flex justify-between items-center mb-4">
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-muted-foreground">
                   {questions.length} questions generated to assess candidate suitability
                 </p>
                 <button
                   onClick={copyAllQuestions}
-                  className="flex items-center gap-2 px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors text-sm font-medium"
+                  className="flex items-center gap-2 px-4 py-2 bg-accent hover:bg-accent/80 rounded-lg transition-colors text-sm font-medium text-foreground"
                 >
                   {copiedIndex === -1 ? (
                     <>
-                      <Check className="w-4 h-4 text-green-600" />
+                      <Check className="w-4 h-4 text-green-500" />
                       <span>Copied!</span>
                     </>
                   ) : (
@@ -129,22 +129,22 @@ export function ScreeningQuestionsModal({
               {questions.map((question, index) => (
                 <div
                   key={index}
-                  className="bg-gray-50 border border-gray-200 rounded-lg p-4 hover:bg-gray-100 transition-colors group"
+                  className="bg-accent border border-border rounded-lg p-4 hover:bg-accent/80 transition-colors group"
                 >
                   <div className="flex items-start gap-4">
-                    <span className="flex-shrink-0 w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center font-semibold text-sm">
+                    <span className="flex-shrink-0 w-8 h-8 bg-primary text-white rounded-full flex items-center justify-center font-semibold text-sm">
                       {index + 1}
                     </span>
-                    <p className="flex-1 text-gray-800 leading-relaxed pt-1">{question}</p>
+                    <p className="flex-1 text-foreground leading-relaxed pt-1">{question}</p>
                     <button
                       onClick={() => copyQuestion(question, index)}
-                      className="flex-shrink-0 p-2 opacity-0 group-hover:opacity-100 hover:bg-gray-200 rounded transition-all"
+                      className="flex-shrink-0 p-2 opacity-0 group-hover:opacity-100 hover:bg-background rounded transition-all"
                       title="Copy question"
                     >
                       {copiedIndex === index ? (
-                        <Check className="w-4 h-4 text-green-600" />
+                        <Check className="w-4 h-4 text-green-500" />
                       ) : (
-                        <ClipboardCopy className="w-4 h-4 text-gray-600" />
+                        <ClipboardCopy className="w-4 h-4 text-muted-foreground" />
                       )}
                     </button>
                   </div>
@@ -155,11 +155,11 @@ export function ScreeningQuestionsModal({
         </div>
 
         {/* Footer */}
-        <div className="border-t border-gray-200 p-6 bg-gray-50">
+        <div className="border-t border-border p-6 bg-accent">
           <div className="flex justify-end gap-3">
             <button
               onClick={onClose}
-              className="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-100 transition-colors font-medium"
+              className="px-6 py-2 border border-border text-foreground rounded-lg hover:bg-background transition-colors font-medium"
             >
               Close
             </button>

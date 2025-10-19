@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Briefcase, Upload, Home, Users, LogOut, User, ClipboardList, FileCheck } from 'lucide-react';
+import { Briefcase, Upload, Home, Users, LogOut, User, ClipboardList, FileCheck, MessageSquare, Shield } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -13,6 +13,11 @@ const navItems = [
     title: 'Job Matching',
     href: '/matching',
     icon: Briefcase,
+  },
+  {
+    title: 'Chat with Profiles',
+    href: '/chat',
+    icon: MessageSquare,
   },
   {
     title: 'Candidate Screening',
@@ -39,12 +44,14 @@ const navItems = [
 export function Navigation() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, logout, hasRole } = useAuth();
 
   const handleLogout = () => {
     logout();
     navigate('/login');
   };
+  
+  const isAdmin = hasRole(['admin']);
 
   return (
     <nav className="w-64 min-h-screen bg-card border-r border-border flex flex-col">
@@ -75,11 +82,16 @@ export function Navigation() {
             )}
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium text-foreground truncate">
-                {user.name}
+                {user.full_name || user.name}
               </p>
               <p className="text-xs text-muted-foreground truncate">
                 {user.email}
               </p>
+              {user.role && (
+                <span className="inline-block mt-1 px-2 py-0.5 text-xs font-medium rounded bg-primary/10 text-primary border border-primary/20 capitalize">
+                  {user.role}
+                </span>
+              )}
             </div>
           </div>
         </div>
@@ -109,6 +121,24 @@ export function Navigation() {
               </li>
             );
           })}
+          
+          {/* Admin Dashboard - Only visible to admins */}
+          {isAdmin && (
+            <li>
+              <Link
+                to="/admin"
+                className={cn(
+                  'flex items-center gap-3 px-4 py-3 rounded-lg transition-colors',
+                  location.pathname === '/admin'
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
+                )}
+              >
+                <Shield className="h-5 w-5" />
+                <span className="font-medium">Admin Dashboard</span>
+              </Link>
+            </li>
+          )}
         </ul>
       </div>
 

@@ -52,7 +52,7 @@ oauth.register(
     # LinkedIn uses OAuth 2.0, not OIDC, so we need to set this explicitly
     server_metadata_url=None,  # Don't try to fetch OIDC metadata
     client_kwargs={
-        'scope': 'openid profile email',
+        'scope': 'profile email',  # Removed 'openid' as LinkedIn doesn't support OIDC
         'token_endpoint_auth_method': 'client_secret_post',
     }
 )

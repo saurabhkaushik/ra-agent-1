@@ -8,7 +8,10 @@ import { CandidateUpload } from './pages/CandidateUpload'
 import { CandidatesList } from './pages/CandidatesList'
 import { CandidateScreening } from './pages/CandidateScreening'
 import { CandidateAssessment } from './pages/CandidateAssessment'
+import { ChatWithProfiles } from './pages/ChatWithProfiles'
+import AdminDashboard from './pages/AdminDashboard'
 import { Login } from './pages/Login'
+import Register from './pages/Register'
 import { AuthCallback } from './pages/AuthCallback'
 import './index.css'
 
@@ -19,6 +22,7 @@ function App() {
         <Routes>
           {/* Public routes */}
           <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
           
           {/* Protected routes */}
@@ -32,10 +36,12 @@ function App() {
           >
             <Route index element={<Dashboard />} />
             <Route path="matching" element={<JobMatching />} />
+            <Route path="chat" element={<ChatWithProfiles />} />
             <Route path="candidates" element={<CandidatesList />} />
             <Route path="upload" element={<CandidateUpload />} />
             <Route path="screening" element={<CandidateScreening />} />
             <Route path="assessment" element={<CandidateAssessment />} />
+            <Route path="admin" element={<AdminDashboard />} />
           </Route>
         </Routes>
       </AuthProvider>

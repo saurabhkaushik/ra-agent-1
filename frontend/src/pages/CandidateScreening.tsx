@@ -89,8 +89,8 @@ export function CandidateScreening() {
         {/* Left Column: Candidate Selection */}
         <div className="space-y-6">
           {/* Candidate Selection Card */}
-          <div className="bg-white rounded-lg border p-6">
-            <h2 className="text-xl font-semibold mb-4">Step 1: Select Candidate</h2>
+          <div className="bg-card rounded-lg border border-border p-6">
+            <h2 className="text-xl font-semibold text-foreground mb-4">Step 1: Select Candidate</h2>
             
             {/* Search */}
             <div className="relative mb-4">
@@ -112,8 +112,8 @@ export function CandidateScreening() {
             )}
 
             {error && (
-              <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-                <p className="text-red-800 text-sm">{error}</p>
+              <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-4">
+                <p className="text-destructive text-sm">{error}</p>
               </div>
             )}
 
@@ -159,20 +159,20 @@ export function CandidateScreening() {
           </div>
 
           {/* Job Description Input */}
-          <div className="bg-white rounded-lg border p-6">
-            <h2 className="text-xl font-semibold mb-4">Step 2: Enter Job Description</h2>
+          <div className="bg-card rounded-lg border border-border p-6">
+            <h2 className="text-xl font-semibold text-foreground mb-4">Step 2: Enter Job Description</h2>
             <textarea
               value={jobDescription}
               onChange={(e) => setJobDescription(e.target.value)}
               placeholder="Enter the job description here (minimum 50 characters)..."
-              className="w-full h-48 p-4 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+              className="w-full h-48 p-4 bg-input border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-none"
             />
             <div className="flex items-center justify-between mt-2">
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-muted-foreground">
                 {jobDescription.length} / 50 characters minimum
               </p>
               {jobDescription.length >= 50 && (
-                <span className="text-sm text-green-600 font-medium">✓ Ready</span>
+                <span className="text-sm text-green-500 font-medium">✓ Ready</span>
               )}
             </div>
           </div>
@@ -200,7 +200,7 @@ export function CandidateScreening() {
 
         {/* Right Column: Screening Questions */}
         <div className="space-y-6">
-          <div className="bg-white rounded-lg border p-6">
+          <div className="bg-card rounded-lg border border-border p-6">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl font-semibold">Screening Questions</h2>
               {screeningQuestions.length > 0 && (
@@ -215,10 +215,10 @@ export function CandidateScreening() {
             </div>
 
             {questionsError && (
-              <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
+              <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-4 mb-4">
                 <div className="flex items-start gap-2">
-                  <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
-                  <p className="text-red-800 text-sm">{questionsError}</p>
+                  <AlertCircle className="w-5 h-5 text-destructive flex-shrink-0 mt-0.5" />
+                  <p className="text-destructive text-sm">{questionsError}</p>
                 </div>
               </div>
             )}
@@ -240,8 +240,8 @@ export function CandidateScreening() {
             {screeningQuestions.length > 0 && !generatingQuestions && (
               <div className="space-y-4">
                 {selectedCandidate && (
-                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
-                    <p className="text-sm text-blue-900">
+                  <div className="bg-primary/10 border border-primary/20 rounded-lg p-4 mb-4">
+                    <p className="text-sm text-primary">
                       <span className="font-semibold">Screening questions for:</span> {selectedCandidate.name}
                     </p>
                   </div>
@@ -250,13 +250,13 @@ export function CandidateScreening() {
                 {screeningQuestions.map((question, index) => (
                   <div
                     key={index}
-                    className="bg-gray-50 border border-gray-200 rounded-lg p-4"
+                    className="bg-accent border border-border rounded-lg p-4"
                   >
                     <div className="flex items-start gap-4">
-                      <span className="flex-shrink-0 w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center font-semibold text-sm">
+                      <span className="flex-shrink-0 w-8 h-8 bg-primary text-white rounded-full flex items-center justify-center font-semibold text-sm">
                         {index + 1}
                       </span>
-                      <p className="flex-1 text-gray-800 leading-relaxed pt-1">{question}</p>
+                      <p className="flex-1 text-foreground leading-relaxed pt-1">{question}</p>
                     </div>
                   </div>
                 ))}

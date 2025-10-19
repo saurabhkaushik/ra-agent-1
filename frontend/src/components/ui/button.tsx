@@ -10,12 +10,12 @@ export interface ButtonProps
 const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = "default", size = "default", ...props }, ref) => {
     const variantStyles = {
-      default: "bg-blue-600 text-white border-2 border-blue-600 hover:bg-blue-700 hover:border-blue-700 shadow-sm",
-      destructive: "bg-red-600 text-white border-2 border-red-600 hover:bg-red-700 hover:border-red-700 shadow-sm",
-      outline: "border-2 border-gray-300 bg-white text-gray-900 hover:bg-gray-50 hover:border-blue-500 shadow-sm",
-      secondary: "bg-gray-100 text-gray-900 border-2 border-gray-300 hover:bg-gray-200 hover:border-gray-400 shadow-sm",
-      ghost: "border-2 border-transparent hover:bg-gray-100 hover:border-gray-300 text-gray-900",
-      link: "text-blue-600 underline-offset-4 hover:underline border-2 border-transparent",
+      default: "bg-primary text-white border-2 border-primary hover:bg-primary/90 hover:border-primary/90 shadow-sm",
+      destructive: "bg-destructive text-white border-2 border-destructive hover:bg-destructive/90 hover:border-destructive/90 shadow-sm",
+      outline: "border-2 border-border bg-card text-foreground hover:bg-accent hover:border-primary shadow-sm",
+      secondary: "bg-accent text-foreground border-2 border-border hover:bg-accent/80 hover:border-border shadow-sm",
+      ghost: "border-2 border-transparent hover:bg-accent hover:border-border text-foreground",
+      link: "text-primary underline-offset-4 hover:underline border-2 border-transparent",
     }
 
     const sizeStyles = {
@@ -28,7 +28,7 @@ const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     return (
       <button
         className={cn(
-          "inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+          "inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
           variantStyles[variant],
           sizeStyles[size],
           className

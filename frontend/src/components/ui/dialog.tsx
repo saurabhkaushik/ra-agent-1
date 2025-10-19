@@ -14,7 +14,7 @@ const Dialog: React.FC<DialogProps> = ({ open, onOpenChange, children }) => {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center">
       <div
-        className="fixed inset-0 bg-black/50"
+        className="fixed inset-0 bg-black/80 backdrop-blur-sm"
         onClick={() => onOpenChange?.(false)}
       />
       <div className="relative z-50">{children}</div>
@@ -29,16 +29,18 @@ const DialogContent = React.forwardRef<
   <div
     ref={ref}
     className={cn(
-      "relative bg-white p-6 shadow-lg rounded-lg w-full max-w-lg max-h-[85vh] overflow-y-auto border border-gray-200",
+      "relative bg-card p-6 shadow-2xl rounded-lg w-full max-w-lg max-h-[85vh] overflow-y-auto border-2 border-border",
+      "opacity-100",
       className
     )}
+    style={{ backgroundColor: 'var(--card)', opacity: 1 }}
     {...props}
   >
     {children}
     {onClose && (
       <button
         onClick={onClose}
-        className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+        className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 text-muted-foreground hover:text-foreground"
       >
         <X className="h-4 w-4" />
         <span className="sr-only">Close</span>
