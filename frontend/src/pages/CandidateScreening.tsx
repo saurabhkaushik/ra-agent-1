@@ -34,7 +34,7 @@ export function CandidateScreening() {
     setError(null);
     try {
       const data = await getAllCandidates();
-      setCandidates(data.candidates || []);
+      setCandidates(data || []);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load candidates');
     } finally {

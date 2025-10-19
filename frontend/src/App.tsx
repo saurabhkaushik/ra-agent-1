@@ -9,6 +9,7 @@ import { CandidatesList } from './pages/CandidatesList'
 import { CandidateScreening } from './pages/CandidateScreening'
 import { CandidateAssessment } from './pages/CandidateAssessment'
 import { ChatWithProfiles } from './pages/ChatWithProfiles'
+import { JobDescriptions } from './pages/JobDescriptions'
 import AdminDashboard from './pages/AdminDashboard'
 import { Login } from './pages/Login'
 import Register from './pages/Register'
@@ -36,6 +37,7 @@ function App() {
           >
             <Route index element={<Dashboard />} />
             <Route path="matching" element={<JobMatching />} />
+            <Route path="job-descriptions" element={<JobDescriptions />} />
             <Route path="chat" element={<ChatWithProfiles />} />
             <Route path="candidates" element={<CandidatesList />} />
             <Route path="upload" element={<CandidateUpload />} />

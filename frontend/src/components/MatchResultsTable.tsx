@@ -89,7 +89,7 @@ export function MatchResultsTable() {
                 </TableCell>
                 <TableCell>
                   <div className="flex flex-wrap gap-1">
-                    {candidate.skills.slice(0, 3).map((skill) => (
+                    {candidate.skills.slice(0, 3).map((skill: string) => (
                       <Badge key={skill} variant="secondary" className="text-xs">
                         {skill}
                       </Badge>
@@ -106,10 +106,10 @@ export function MatchResultsTable() {
                   <div className="space-y-1">
                     <div className="flex items-center justify-between text-sm">
                       <span className="font-medium">
-                        {(candidate.relevance_score * 100).toFixed(0)}%
+                        {((candidate.relevance_score || 0) * 100).toFixed(0)}%
                       </span>
                     </div>
-                    <Progress value={candidate.relevance_score * 100} />
+                    <Progress value={(candidate.relevance_score || 0) * 100} />
                   </div>
                 </TableCell>
                 <TableCell>

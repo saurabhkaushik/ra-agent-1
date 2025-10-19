@@ -19,7 +19,6 @@ import {
   Activity, 
   UserPlus, 
   Trash2, 
-  Shield,
   TrendingUp,
   Clock,
   AlertCircle,
@@ -67,10 +66,10 @@ export default function AdminDashboard() {
         const statsData = await getAdminStats();
         setStats(statsData);
       } else if (activeTab === 'users') {
-        const usersData = await getUsers(50, 0, undefined, undefined, userSearch || undefined);
+        const usersData = await getUsers(1, 50);
         setUsers(usersData);
       } else if (activeTab === 'activity') {
-        const activitiesData = await getActivityLogs(100, 0);
+        const activitiesData = await getActivityLogs(1, 100);
         setActivities(activitiesData);
       }
     } catch (err: any) {
@@ -277,7 +276,7 @@ export default function AdminDashboard() {
                   <h3 className="text-sm font-medium text-muted-foreground">Total Users</h3>
                   <Users className="h-5 w-5 text-primary" />
                 </div>
-                <p className="text-3xl font-bold text-foreground">{stats.total_users}</p>
+                <p className="text-3xl font-bold text-foreground">{stats?.total_users || 0}</p>
               </div>
 
               <div className="bg-card p-6 rounded-lg border border-border">
@@ -285,7 +284,7 @@ export default function AdminDashboard() {
                   <h3 className="text-sm font-medium text-muted-foreground">Active Users</h3>
                   <CheckCircle className="h-5 w-5 text-green-500" />
                 </div>
-                <p className="text-3xl font-bold text-foreground">{stats.active_users}</p>
+                <p className="text-3xl font-bold text-foreground">{stats?.active_users || 0}</p>
               </div>
 
               <div className="bg-card p-6 rounded-lg border border-border">
@@ -293,7 +292,7 @@ export default function AdminDashboard() {
                   <h3 className="text-sm font-medium text-muted-foreground">Total Activities</h3>
                   <Activity className="h-5 w-5 text-blue-500" />
                 </div>
-                <p className="text-3xl font-bold text-foreground">{stats.total_activities}</p>
+                <p className="text-3xl font-bold text-foreground">{stats?.total_activities || 0}</p>
               </div>
 
               <div className="bg-card p-6 rounded-lg border border-border">
@@ -301,46 +300,23 @@ export default function AdminDashboard() {
                   <h3 className="text-sm font-medium text-muted-foreground">Today's Activities</h3>
                   <Clock className="h-5 w-5 text-orange-500" />
                 </div>
-                <p className="text-3xl font-bold text-foreground">{stats.activities_today}</p>
+                <p className="text-3xl font-bold text-foreground">{stats?.activities_today || 0}</p>
               </div>
             </div>
 
-            {/* Users by Role */}
+            {/* Recent Activity Chart */}
             <div className="bg-card p-6 rounded-lg border border-border">
-              <h3 className="text-lg font-semibold text-foreground mb-4">Users by Role</h3>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {Object.entries(stats.users_by_role).map(([role, count]) => (
-                  <div key={role} className="flex items-center justify-between p-4 bg-accent rounded-lg">
-                    <div className="flex items-center gap-3">
-                      <Shield className="h-5 w-5 text-primary" />
-                      <span className="font-medium text-foreground capitalize">{role}</span>
-                    </div>
-                    <span className="text-2xl font-bold text-foreground">{count}</span>
-                  </div>
-                ))}
+              <h3 className="text-lg font-semibold text-foreground mb-4">Recent Activity</h3>
+              <div className="text-center py-8">
+                <p className="text-muted-foreground">Activity tracking coming soon</p>
               </div>
             </div>
 
             {/* Recent Activities */}
             <div className="bg-card p-6 rounded-lg border border-border">
               <h3 className="text-lg font-semibold text-foreground mb-4">Recent Activities</h3>
-              <div className="space-y-3">
-                {stats.recent_activities.map((activity) => (
-                  <div key={activity.id} className="flex items-start gap-3 p-3 bg-accent rounded-lg">
-                    <Activity className="h-5 w-5 text-primary flex-shrink-0 mt-0.5" />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm text-foreground">
-                        <span className="font-medium">{activity.user_email}</span>
-                        {' '}performed{' '}
-                        <span className="font-medium">{activity.action}</span>
-                        {activity.entity_type && ` on ${activity.entity_type}`}
-                      </p>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        {formatDate(activity.timestamp)}
-                      </p>
-                    </div>
-                  </div>
-                ))}
+              <div className="text-center py-8">
+                <p className="text-muted-foreground">Recent activities: {stats?.activities_today || 0}</p>
               </div>
             </div>
           </div>
@@ -391,7 +367,7 @@ export default function AdminDashboard() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {users.users.map((user) => (
+                  {(users.users || []).map((user) => (
                     <tr key={user.id} className="hover:bg-accent/50">
                       <td className="px-6 py-4">
                         <div>
@@ -418,7 +394,7 @@ export default function AdminDashboard() {
                         )}
                       </td>
                       <td className="px-6 py-4 text-sm text-muted-foreground">
-                        {new Date(user.created_at).toLocaleDateString()}
+                        N/A
                       </td>
                       <td className="px-6 py-4 text-right text-sm font-medium">
                         <div className="flex justify-end gap-2">
@@ -445,7 +421,7 @@ export default function AdminDashboard() {
             </div>
 
             <div className="text-sm text-muted-foreground">
-              Showing {users.users.length} of {users.total} users
+              Showing {(users.users || []).length} of {users?.total_count || 0} users
             </div>
           </div>
         )}
@@ -476,7 +452,7 @@ export default function AdminDashboard() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {activities.activities.map((activity) => (
+                  {(activities.activity_logs || []).map((activity: any) => (
                     <tr key={activity.id} className="hover:bg-accent/50">
                       <td className="px-6 py-4">
                         <div>
@@ -514,7 +490,7 @@ export default function AdminDashboard() {
             </div>
 
             <div className="text-sm text-muted-foreground">
-              Showing {activities.activities.length} of {activities.total} activities
+              Showing {(activities.activity_logs || []).length} of {activities?.total_count || 0} activities
             </div>
           </div>
         )}

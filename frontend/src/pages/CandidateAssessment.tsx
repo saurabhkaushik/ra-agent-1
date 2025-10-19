@@ -62,7 +62,7 @@ export function CandidateAssessment() {
     setError(null);
     try {
       const data = await getAllCandidates();
-      setCandidates(data.candidates || []);
+      setCandidates(data || []);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load candidates');
     } finally {
@@ -174,11 +174,11 @@ export function CandidateAssessment() {
     setSubmitting(true);
     
     try {
-      const evaluation = await evaluateAssessment(
-        selectedCandidate.id,
-        jobDescription,
-        answers
-      );
+      const evaluation = await evaluateAssessment({
+        candidate_id: selectedCandidate.id,
+        job_text: jobDescription,
+        answers: answers
+      });
       
       // Set the report data first
       setAssessmentReport(evaluation);

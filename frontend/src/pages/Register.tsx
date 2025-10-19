@@ -10,6 +10,7 @@ export default function Register() {
     email: '',
     password: '',
     full_name: '',
+    role: 'recruiter',
   });
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');

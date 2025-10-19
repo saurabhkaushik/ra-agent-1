@@ -15,11 +15,6 @@ const navItems = [
     icon: Briefcase,
   },
   {
-    title: 'Chat with Profiles',
-    href: '/chat',
-    icon: MessageSquare,
-  },
-  {
     title: 'Candidate Screening',
     href: '/screening',
     icon: ClipboardList,
@@ -30,6 +25,11 @@ const navItems = [
     icon: FileCheck,
   },
   {
+    title: 'Chat with Profiles',
+    href: '/chat',
+    icon: MessageSquare,
+  },
+  {
     title: 'Candidates',
     href: '/candidates',
     icon: Users,
@@ -38,6 +38,11 @@ const navItems = [
     title: 'Upload Candidate',
     href: '/upload',
     icon: Upload,
+  },
+  {
+    title: 'Job Descriptions',
+    href: '/job-descriptions',
+    icon: Briefcase,
   },
 ];
 
@@ -57,9 +62,9 @@ export function Navigation() {
     <nav className="w-64 min-h-screen bg-card border-r border-border flex flex-col">
       {/* Logo/Header */}
       <div className="p-6 border-b border-border">
-        <h1 className="text-xl font-bold text-foreground">
+        <Link to="/" className="text-xl font-bold text-foreground hover:underline focus:outline-none">
           Recruiting Agent
-        </h1>
+        </Link>
         <p className="text-sm text-muted-foreground mt-1">
           AI-Powered Recruiting
         </p>

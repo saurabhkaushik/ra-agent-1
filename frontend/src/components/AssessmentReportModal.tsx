@@ -3,27 +3,9 @@ import { Button } from './ui/button';
 import { Badge } from './ui/badge';
 import { Progress } from './ui/progress';
 import { CheckCircle, AlertCircle, TrendingUp, TrendingDown, Award, FileText, Download } from 'lucide-react';
+import type { AssessmentEvaluationResponse } from '../services/api';
 
-interface QuestionScore {
-  question: string;
-  answer: string;
-  score: number;
-  feedback: string;
-}
-
-interface AssessmentReportData {
-  candidate_id: string;
-  candidate_name: string;
-  job_title: string;
-  question_scores: QuestionScore[];
-  average_score: number;
-  total_score: number;
-  overall_assessment: string;
-  strengths: string[];
-  areas_for_improvement: string[];
-  recommendations: string[];
-  hiring_recommendation: string;
-}
+type AssessmentReportData = AssessmentEvaluationResponse;
 
 interface AssessmentReportModalProps {
   isOpen: boolean;
@@ -207,11 +189,11 @@ export function AssessmentReportModal({ isOpen, onClose, report }: AssessmentRep
                     </div>
                   </div>
 
-                  {/* Answer */}
+                  {/* Question */}
                   <div className="ml-10 mt-3 mb-3">
-                    <p className="text-xs font-semibold text-muted-foreground mb-1">Answer:</p>
+                    <p className="text-xs font-semibold text-muted-foreground mb-1">Question:</p>
                     <p className="text-sm text-foreground bg-background/60 rounded p-2 italic">
-                      {qScore.answer || '[No answer provided]'}
+                      {qScore.question}
                     </p>
                   </div>
 
