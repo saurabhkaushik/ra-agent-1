@@ -15,11 +15,6 @@ const navItems = [
     icon: Briefcase,
   },
   {
-    title: 'Candidate Screening',
-    href: '/screening',
-    icon: ClipboardList,
-  },
-  {
     title: 'Candidate Assessment',
     href: '/assessment',
     icon: FileCheck,
@@ -33,11 +28,6 @@ const navItems = [
     title: 'Candidates',
     href: '/candidates',
     icon: Users,
-  },
-  {
-    title: 'Upload Candidate',
-    href: '/upload',
-    icon: Upload,
   },
   {
     title: 'Job Descriptions',
