@@ -14,7 +14,7 @@ export function CandidateCard() {
         <DialogHeader>
           <DialogTitle className="text-2xl">{selectedCandidate.name}</DialogTitle>
           <DialogDescription>
-            Match Score: {(selectedCandidate.relevance_score * 100).toFixed(0)}%
+            Match Score: {((selectedCandidate.relevance_score || 0) * 100).toFixed(0)}%
           </DialogDescription>
         </DialogHeader>
 
@@ -46,7 +46,7 @@ export function CandidateCard() {
               <span>Skills</span>
             </div>
             <div className="flex flex-wrap gap-2">
-              {selectedCandidate.skills.map((skill) => (
+              {selectedCandidate.skills.map((skill: string) => (
                 <Badge key={skill} variant="secondary">
                   {skill}
                 </Badge>
@@ -59,7 +59,7 @@ export function CandidateCard() {
             <div className="space-y-2">
               <div className="text-sm font-semibold">Key Projects</div>
               <ul className="list-disc list-inside space-y-1 text-sm text-muted-foreground">
-                {selectedCandidate.projects.map((project, index) => (
+                {selectedCandidate.projects.map((project: string, index: number) => (
                   <li key={index}>{project}</li>
                 ))}
               </ul>

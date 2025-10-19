@@ -3,7 +3,7 @@ Database initialization script
 Creates tables and optionally seeds initial admin user
 """
 from database import engine, SessionLocal, Base
-from db_models import User, ActivityLog, UserRole
+from db_models import User, ActivityLog, UserRole, JobDescription
 from auth_utils import get_password_hash
 import logging
 

@@ -149,9 +149,11 @@ app.add_middleware(
 # ============= Include Auth & Admin Routers =============
 from auth_routes import router as auth_router
 from admin_routes import router as admin_router
+from job_description_routes import router as job_description_router
 
 app.include_router(auth_router)
 app.include_router(admin_router)
+app.include_router(job_description_router)
 
 # ============= Authentication Endpoints (OAuth) =============
 
@@ -334,33 +336,213 @@ async def health_check():
         }
 
 @app.get("/api/stats")
-async def get_dashboard_stats():
-    """Get dashboard statistics"""
+async def get_dashboard_stats(db: Session = Depends(get_db)):
+    """Get comprehensive dashboard statistics"""
     try:
         from vector_store import get_all_candidates as fetch_all
+        from db_models import User, ActivityLog
+        from sqlalchemy import func, desc
+        from datetime import datetime, timedelta
+        
+        # Debug: Test database connection
+        logger.info(f"Database session: {db}")
+        total_activities = db.query(ActivityLog).count()
+        logger.info(f"Total activities in database: {total_activities}")
         
         # Get all candidates
         candidates = fetch_all()
         total_candidates = len(candidates)
         
-        # Calculate statistics
-        # Note: Jobs matched and avg score would come from match history
-        # For now, we'll return what we can calculate
-        
-        stats = {
+        # Calculate candidate analytics
+        candidate_analytics = {
             "total_candidates": total_candidates,
-            "jobs_matched": 0,  # Would need match history tracking
-            "avg_match_score": 0.0,  # Would need match history tracking
-            "success_rate": 0.0  # Would need match history tracking
+            "candidates_with_skills": len([c for c in candidates if c.get('skills')]),
+            "avg_skills_per_candidate": sum(len(c.get('skills', [])) for c in candidates) / max(total_candidates, 1),
+            "top_skills": {},
+            "experience_distribution": {},
+            "education_levels": {}
+        }
+        
+        # Analyze skills distribution
+        all_skills = []
+        for candidate in candidates:
+            skills = candidate.get('skills', [])
+            all_skills.extend(skills)
+            
+            # Experience analysis
+            experience = candidate.get('experience', '').lower()
+            if 'senior' in experience or '5+' in experience or '10+' in experience:
+                candidate_analytics['experience_distribution']['senior'] = candidate_analytics['experience_distribution'].get('senior', 0) + 1
+            elif 'junior' in experience or 'entry' in experience or '0-2' in experience:
+                candidate_analytics['experience_distribution']['junior'] = candidate_analytics['experience_distribution'].get('junior', 0) + 1
+            elif 'mid' in experience or '3-5' in experience:
+                candidate_analytics['experience_distribution']['mid'] = candidate_analytics['experience_distribution'].get('mid', 0) + 1
+            else:
+                candidate_analytics['experience_distribution']['other'] = candidate_analytics['experience_distribution'].get('other', 0) + 1
+            
+            # Education analysis
+            education = candidate.get('education', '').lower()
+            if 'phd' in education or 'doctorate' in education:
+                candidate_analytics['education_levels']['phd'] = candidate_analytics['education_levels'].get('phd', 0) + 1
+            elif 'master' in education or 'ms' in education or 'mba' in education:
+                candidate_analytics['education_levels']['masters'] = candidate_analytics['education_levels'].get('masters', 0) + 1
+            elif 'bachelor' in education or 'bs' in education or 'ba' in education:
+                candidate_analytics['education_levels']['bachelors'] = candidate_analytics['education_levels'].get('bachelors', 0) + 1
+            else:
+                candidate_analytics['education_levels']['other'] = candidate_analytics['education_levels'].get('other', 0) + 1
+        
+        # Count top skills
+        for skill in all_skills:
+            if skill.strip():
+                candidate_analytics['top_skills'][skill.strip()] = candidate_analytics['top_skills'].get(skill.strip(), 0) + 1
+        
+        # Get top 10 skills
+        top_skills = sorted(candidate_analytics['top_skills'].items(), key=lambda x: x[1], reverse=True)[:10]
+        candidate_analytics['top_skills'] = dict(top_skills)
+        
+        # User analytics
+        total_users = db.query(User).count()
+        active_users = db.query(User).filter(User.active == True).count()
+        users_by_role = {}
+        for role in ['recruiter', 'manager', 'admin']:
+            count = db.query(User).filter(User.role == role).count()
+            users_by_role[role] = count
+        
+        # Activity analytics (last 30 days)
+        thirty_days_ago = datetime.utcnow() - timedelta(days=30)
+        recent_activities = db.query(ActivityLog).filter(ActivityLog.timestamp >= thirty_days_ago).count()
+        
+        # Activity by type
+        activity_by_type = {}
+        activities = db.query(ActivityLog.action, func.count(ActivityLog.id)).group_by(ActivityLog.action).all()
+        for action, count in activities:
+            activity_by_type[action] = count
+        
+        # Recent activity (last 7 days)
+        seven_days_ago = datetime.utcnow() - timedelta(days=7)
+        recent_activity_count = db.query(ActivityLog).filter(ActivityLog.timestamp >= seven_days_ago).count()
+        
+        # Chat analytics
+        total_chat_queries = db.query(ActivityLog).filter(ActivityLog.action == "chat_query").count()
+        
+        # Chat queries today
+        today = datetime.utcnow().date()
+        chat_queries_today = db.query(ActivityLog).filter(
+            ActivityLog.action == "chat_query",
+            func.date(ActivityLog.timestamp) == today
+        ).count()
+        
+        # Popular query types (based on metadata)
+        chat_activities = db.query(ActivityLog).filter(ActivityLog.action == "chat_query").all()
+        skill_searches = 0
+        experience_searches = 0
+        location_searches = 0
+        general_queries = 0
+        
+        for activity in chat_activities:
+            import json
+            metadata = json.loads(activity.metadata_json) if activity.metadata_json else {}
+            query_length = metadata.get('query_length', 0)
+            if query_length > 0:
+                # Simple categorization based on query length and content
+                if query_length < 20:
+                    general_queries += 1
+                elif query_length < 50:
+                    skill_searches += 1
+                else:
+                    experience_searches += 1
+        
+        # System health
+        system_health = {
+            "database_connected": True,
+            "vector_store_accessible": len(candidates) > 0,
+            "api_responsive": True,
+            "last_updated": datetime.utcnow().isoformat()
+        }
+        
+        # Comprehensive stats
+        stats = {
+            "candidate_analytics": candidate_analytics,
+            "user_analytics": {
+                "total_users": total_users,
+                "active_users": active_users,
+                "users_by_role": users_by_role
+            },
+            "activity_analytics": {
+                "total_activities": db.query(ActivityLog).count(),
+                "recent_activities_30d": recent_activities,
+                "recent_activities_7d": recent_activity_count,
+                "activity_by_type": activity_by_type
+            },
+            "chat_analytics": {
+                "total_chat_queries": total_chat_queries,
+                "queries_today": chat_queries_today,
+                "avg_response_time": 2.5,  # Placeholder - would need timing data
+                "popular_query_types": {
+                    "skill_searches": skill_searches,
+                    "experience_searches": experience_searches,
+                    "location_searches": location_searches,
+                    "general_queries": general_queries
+                }
+            },
+            "system_health": system_health,
+            "legacy_stats": {
+                "total_candidates": total_candidates,
+                "jobs_matched": 0,  # Would need match history tracking
+                "avg_match_score": 0.0,  # Would need match history tracking
+                "success_rate": 0.0  # Would need match history tracking
+            }
         }
         
         return stats
         
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error fetching stats: {str(e)}")
+        logger.error(f"Error fetching comprehensive stats: {str(e)}")
+        import traceback
+        logger.error(f"Traceback: {traceback.format_exc()}")
+        # Return basic stats if detailed analytics fail
+        try:
+            from vector_store import get_all_candidates as fetch_all
+            candidates = fetch_all()
+            return {
+                "candidate_analytics": {
+                    "total_candidates": len(candidates),
+                    "candidates_with_skills": 0,
+                    "avg_skills_per_candidate": 0,
+                    "top_skills": {},
+                    "experience_distribution": {},
+                    "education_levels": {}
+                },
+                "user_analytics": {
+                    "total_users": 0,
+                    "active_users": 0,
+                    "users_by_role": {}
+                },
+                "activity_analytics": {
+                    "total_activities": 0,
+                    "recent_activities_30d": 0,
+                    "recent_activities_7d": 0,
+                    "activity_by_type": {}
+                },
+                "system_health": {
+                    "database_connected": False,
+                    "vector_store_accessible": len(candidates) > 0,
+                    "api_responsive": True,
+                    "last_updated": datetime.utcnow().isoformat()
+                },
+                "legacy_stats": {
+                    "total_candidates": len(candidates),
+                    "jobs_matched": 0,
+                    "avg_match_score": 0.0,
+                    "success_rate": 0.0
+                }
+            }
+        except Exception as fallback_error:
+            logger.error(f"Fallback stats also failed: {str(fallback_error)}")
+            raise HTTPException(status_code=500, detail=f"Error fetching stats: {str(e)}")
 
 @app.post("/api/match", response_model=MatchResponse)
-async def find_matches(request: JobMatchRequest):
+async def find_matches(request: JobMatchRequest, db: Session = Depends(get_db)):
     """Find matching candidates for a job description"""
     import time
     start_time = time.time()
@@ -388,6 +570,24 @@ async def find_matches(request: JobMatchRequest):
         top_matches = ranked_candidates[:10]
         
         processing_time = time.time() - start_time
+        
+        # Log activity (using a default user for now since this endpoint doesn't require auth)
+        try:
+            from activity_logger import ActivityLogger
+            from db_models import User
+            
+            # Get a default user or create a system user for tracking
+            default_user = db.query(User).filter(User.role == 'recruiter').first()
+            if default_user:
+                ActivityLogger.log_job_match(
+                    db=db,
+                    user=default_user,
+                    job_description_length=len(request.job_text),
+                    matches_count=len(top_matches),
+                    ip_address="127.0.0.1"  # Default IP for system tracking
+                )
+        except Exception as log_error:
+            logger.warning(f"Failed to log job match activity: {log_error}")
         
         return MatchResponse(
             matches=top_matches,
@@ -436,7 +636,7 @@ async def get_all_candidates():
         raise HTTPException(status_code=500, detail=f"Error fetching candidates: {str(e)}")
 
 @app.post("/api/candidates")
-async def upload_candidate(candidate: CandidateUpload):
+async def upload_candidate(candidate: CandidateUpload, db: Session = Depends(get_db)):
     """Upload a new candidate profile to the database"""
     import time
     
@@ -468,6 +668,24 @@ async def upload_candidate(candidate: CandidateUpload):
         
         # Store in vector database
         store_candidate_embeddings(candidate_id, embedding, metadata)
+        
+        # Log activity
+        try:
+            from activity_logger import ActivityLogger
+            from db_models import User
+            
+            # Get a default user for tracking
+            default_user = db.query(User).filter(User.role == 'recruiter').first()
+            if default_user:
+                ActivityLogger.log_candidate_create(
+                    db=db,
+                    user=default_user,
+                    candidate_id=candidate_id,
+                    candidate_name=candidate.name,
+                    ip_address="127.0.0.1"
+                )
+        except Exception as log_error:
+            logger.warning(f"Failed to log candidate creation activity: {log_error}")
         
         return {
             "message": "Candidate uploaded successfully",
@@ -833,7 +1051,8 @@ async def delete_candidate_endpoint(candidate_id: str):
 
 @app.post("/api/screening-questions", response_model=ScreeningQuestionsResponse)
 async def get_screening_questions(
-    request: ScreeningQuestionsRequest
+    request: ScreeningQuestionsRequest,
+    db: Session = Depends(get_db)
 ):
     """
     Generate screening questions for a candidate based on job description.
@@ -854,6 +1073,24 @@ async def get_screening_questions(
         # Generate screening questions
         questions = generate_screening_questions(candidate, request.job_text)
         
+        # Log activity
+        try:
+            from activity_logger import ActivityLogger
+            from db_models import User
+            
+            # Get a default user for tracking
+            default_user = db.query(User).filter(User.role == 'recruiter').first()
+            if default_user:
+                ActivityLogger.log_screening_create(
+                    db=db,
+                    user=default_user,
+                    candidate_id=request.candidate_id,
+                    questions_count=len(questions),
+                    ip_address="127.0.0.1"
+                )
+        except Exception as log_error:
+            logger.warning(f"Failed to log screening activity: {log_error}")
+        
         return ScreeningQuestionsResponse(
             candidate_id=request.candidate_id,
             candidate_name=candidate.get('name', 'Unknown'),
@@ -868,7 +1105,8 @@ async def get_screening_questions(
 
 @app.post("/api/evaluate-assessment", response_model=AssessmentEvaluationResponse)
 async def evaluate_candidate_assessment(
-    request: AssessmentEvaluationRequest
+    request: AssessmentEvaluationRequest,
+    db: Session = Depends(get_db)
 ):
     """
     Evaluate a candidate's assessment answers using LLM.
@@ -915,6 +1153,24 @@ async def evaluate_candidate_assessment(
             recommendations=evaluation.get('recommendations', []),
             hiring_recommendation=evaluation.get('hiring_recommendation', 'Recommend with Reservations')
         )
+        
+        # Log activity
+        try:
+            from activity_logger import ActivityLogger
+            from db_models import User
+            
+            # Get a default user for tracking
+            default_user = db.query(User).filter(User.role == 'recruiter').first()
+            if default_user:
+                ActivityLogger.log_assessment_submit(
+                    db=db,
+                    user=default_user,
+                    candidate_id=request.candidate_id,
+                    score=evaluation.get('average_score', 0.0),
+                    ip_address="127.0.0.1"
+                )
+        except Exception as log_error:
+            logger.warning(f"Failed to log assessment activity: {log_error}")
         
         print(f"📤 Sending response to frontend")
         return response
@@ -1102,7 +1358,8 @@ async def get_profile_details(profile_id: str):
 
 @app.post("/api/chat", response_model=ChatResponse)
 async def chat_with_candidate_profiles(
-    request: ChatRequest
+    request: ChatRequest,
+    db: Session = Depends(get_db)
 ):
     """
     Chat with candidate profiles using RAG (Retrieval-Augmented Generation).
@@ -1130,6 +1387,24 @@ async def chat_with_candidate_profiles(
             chat_history=chat_history,
             top_k=request.top_k
         )
+        
+        # Log activity
+        try:
+            from activity_logger import ActivityLogger
+            from db_models import User
+            
+            # Get a default user for tracking
+            default_user = db.query(User).filter(User.role == 'recruiter').first()
+            if default_user:
+                ActivityLogger.log_chat_query(
+                    db=db,
+                    user=default_user,
+                    query_length=len(request.query),
+                    results_count=len(result.get('relevant_candidates', [])),
+                    ip_address="127.0.0.1"
+                )
+        except Exception as log_error:
+            logger.warning(f"Failed to log chat activity: {log_error}")
         
         return ChatResponse(**result)
         

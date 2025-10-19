@@ -26,8 +26,9 @@ class User(Base):
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
     
-    # Relationship to activity logs
+    # Relationships
     activities = relationship("ActivityLog", back_populates="user", cascade="all, delete-orphan")
+    job_descriptions = relationship("JobDescription", back_populates="user", cascade="all, delete-orphan")
     
     def __repr__(self):
         return f"<User(id={self.id}, email='{self.email}', role='{self.role}')>"
@@ -51,4 +52,30 @@ class ActivityLog(Base):
     
     def __repr__(self):
         return f"<ActivityLog(id={self.id}, user_id={self.user_id}, action='{self.action}', timestamp={self.timestamp})>"
+
+class JobDescription(Base):
+    """Job Description model for managing job postings"""
+    __tablename__ = "job_descriptions"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    title = Column(String(255), nullable=False)
+    company = Column(String(255), nullable=False)
+    description = Column(Text, nullable=False)
+    requirements = Column(Text, nullable=True)
+    location = Column(String(255), nullable=True)
+    salary_range = Column(String(100), nullable=True)
+    employment_type = Column(String(50), nullable=True)  # Full-time, Part-time, Contract, etc.
+    experience_level = Column(String(50), nullable=True)  # Entry, Mid, Senior, etc.
+    skills_required = Column(Text, nullable=True)  # JSON string of skills
+    benefits = Column(Text, nullable=True)
+    created_by = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+    is_active = Column(Boolean, default=True, nullable=False)
+    
+    # Relationship to user
+    user = relationship("User", back_populates="job_descriptions")
+    
+    def __repr__(self):
+        return f"<JobDescription(id={self.id}, title='{self.title}', company='{self.company}')>"
 

@@ -147,7 +147,7 @@ Try asking me something like:
     try {
       const response = await searchProfiles(searchQuery, 20, minSimilarity);
       setSearchResults(response.profiles);
-      setTotalProfiles(response.total_found);
+      setTotalProfiles(response.total_count);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to search profiles';
       setError(errorMessage);

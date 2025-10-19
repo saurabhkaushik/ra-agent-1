@@ -1,12 +1,12 @@
 import { create } from 'zustand';
-import { findMatches, getExplanation, type CandidateMatch } from '../services/api';
+import { findMatches, getExplanation, type Candidate } from '../services/api';
 
 interface MatchState {
   jobText: string;
-  matches: CandidateMatch[];
+  matches: Candidate[];
   loading: boolean;
   error: string | null;
-  selectedCandidate: CandidateMatch | null;
+  selectedCandidate: Candidate | null;
   explanation: string | null;
   explanationLoading: boolean;
   processingTime: number | null;
@@ -15,7 +15,7 @@ interface MatchState {
   fetchMatches: (jobText: string) => Promise<void>;
   fetchExplanation: (candidateId: string) => Promise<void>;
   clearResults: () => void;
-  setSelectedCandidate: (candidate: CandidateMatch | null) => void;
+  setSelectedCandidate: (candidate: Candidate | null) => void;
   closeExplanation: () => void;
 }
 
@@ -76,7 +76,7 @@ export const useMatchStore = create<MatchState>((set, get) => ({
     });
   },
   
-  setSelectedCandidate: (candidate: CandidateMatch | null) => {
+  setSelectedCandidate: (candidate: Candidate | null) => {
     set({ selectedCandidate: candidate, explanation: null });
     if (candidate) {
       get().fetchExplanation(candidate.id);

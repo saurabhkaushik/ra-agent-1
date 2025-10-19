@@ -1,6 +1,9 @@
 import axios from 'axios';
-import { API_BASE_URL } from '../config/api';
 
+// API Configuration
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+
+// Create axios instance with default config
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
   headers: {
@@ -27,133 +30,40 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      // Unauthorized - clear token and redirect to login
-      localStorage.removeItem('auth_token');
+      localStorage.removeItem('token');
       window.location.href = '/login';
     }
     return Promise.reject(error);
   }
 );
 
-// ==================== Auth Types ====================
+// ==================== Core API Types ====================
 
-export type UserRole = 'recruiter' | 'manager' | 'admin';
-
-export interface User {
-  id: number;
-  email: string;
-  full_name?: string;
-  role: UserRole;
-  active: boolean;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface RegisterRequest {
-  email: string;
-  password: string;
-  full_name?: string;
-  role?: UserRole;
-}
-
-export interface LoginRequest {
-  email: string;
-  password: string;
-}
-
-export interface AuthResponse {
-  access_token: string;
-  token_type: string;
-}
-
-export interface ActivityLog {
-  id: number;
-  user_id: number;
-  action: string;
-  entity_type?: string;
-  entity_id?: string;
-  timestamp: string;
-  metadata_json?: string;
-  ip_address?: string;
-  user_agent?: string;
-  user_email?: string;
-  user_name?: string;
-}
-
-export interface AdminStats {
-  total_users: number;
-  active_users: number;
-  total_activities: number;
-  activities_today: number;
-  users_by_role: Record<string, number>;
-  recent_activities: ActivityLog[];
-}
-
-// ==================== Candidate Types ====================
-
-export interface CandidateMatch {
+export interface Candidate {
   id: string;
   name: string;
   skills: string[];
   experience: string;
-  education?: string;
-  projects?: string[];
-  relevance_score: number;
+  education: string;
+  projects: string[];
   similarity_score?: number;
+  relevance_score?: number;
+}
+
+export interface JobMatchRequest {
+  job_text: string;
 }
 
 export interface MatchResponse {
-  matches: CandidateMatch[];
+  matches: Candidate[];
   processing_time: number;
 }
 
 export interface ExplanationResponse {
-  candidate_id: string;
   explanation: string;
+  candidate_name: string;
+  job_title: string;
 }
-
-export const findMatches = async (jobText: string): Promise<MatchResponse> => {
-  try {
-    const response = await apiClient.post<MatchResponse>('/api/match', {
-      job_text: jobText,
-    });
-    return response.data;
-  } catch (error) {
-    if (axios.isAxiosError(error)) {
-      throw new Error(
-        error.response?.data?.detail || 'Failed to find matches. Please try again.'
-      );
-    }
-    throw new Error('An unexpected error occurred. Please try again.');
-  }
-};
-
-export const getExplanation = async (
-  candidateId: string
-): Promise<ExplanationResponse> => {
-  try {
-    const response = await apiClient.get<ExplanationResponse>(
-      `/api/explain/${candidateId}`
-    );
-    return response.data;
-  } catch (error) {
-    if (axios.isAxiosError(error)) {
-      throw new Error(
-        error.response?.data?.detail || 'Failed to get explanation. Please try again.'
-      );
-    }
-    throw new Error('An unexpected error occurred. Please try again.');
-  }
-};
-
-export const checkHealth = async (): Promise<any> => {
-  try {
-    const response = await apiClient.get('/health');
-    return response.data;
-  } catch (error) {
-    throw new Error('Backend is not available.');
-  }
-};
 
 export interface CandidateUpload {
   name: string;
@@ -163,154 +73,16 @@ export interface CandidateUpload {
   projects: string[];
 }
 
-export const uploadCandidate = async (candidate: CandidateUpload): Promise<any> => {
-  try {
-    const response = await apiClient.post('/api/candidates', candidate);
-    return response.data;
-  } catch (error) {
-    if (axios.isAxiosError(error)) {
-      throw new Error(
-        error.response?.data?.detail || 'Failed to upload candidate. Please try again.'
-      );
-    }
-    throw new Error('An unexpected error occurred. Please try again.');
-  }
-};
-
-export const getAllCandidates = async (): Promise<any> => {
-  try {
-    const response = await apiClient.get('/api/candidates');
-    return response.data;
-  } catch (error) {
-    if (axios.isAxiosError(error)) {
-      throw new Error(
-        error.response?.data?.detail || 'Failed to fetch candidates. Please try again.'
-      );
-    }
-    throw new Error('An unexpected error occurred. Please try again.');
-  }
-};
-
-export const uploadResume = async (file: File, name: string): Promise<any> => {
-  try {
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('name', name);
-
-    const response = await apiClient.post('/api/candidates/upload-resume', formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    });
-    return response.data;
-  } catch (error) {
-    if (axios.isAxiosError(error)) {
-      throw new Error(
-        error.response?.data?.detail || 'Failed to upload resume. Please try again.'
-      );
-    }
-    throw new Error('An unexpected error occurred. Please try again.');
-  }
-};
-
-export const scrapeProfileUrl = async (url: string, name?: string): Promise<any> => {
-  try {
-    const formData = new FormData();
-    formData.append('url', url);
-    if (name) {
-      formData.append('name', name);
-    }
-
-    const response = await apiClient.post('/api/candidates/scrape-url', formData, {
-      headers: {
-        'Content-Type': 'multipart/form-data',
-      },
-    });
-    return response.data;
-  } catch (error) {
-    if (axios.isAxiosError(error)) {
-      throw new Error(
-        error.response?.data?.detail || 'Failed to scrape profile. Please try again.'
-      );
-    }
-    throw new Error('An unexpected error occurred. Please try again.');
-  }
-};
-
-export const updateCandidate = async (candidateId: string, candidate: CandidateUpload): Promise<any> => {
-  try {
-    const response = await apiClient.put(`/api/candidates/${candidateId}`, candidate);
-    return response.data;
-  } catch (error) {
-    if (axios.isAxiosError(error)) {
-      throw new Error(
-        error.response?.data?.detail || 'Failed to update candidate. Please try again.'
-      );
-    }
-    throw new Error('An unexpected error occurred. Please try again.');
-  }
-};
-
-export const deleteCandidate = async (candidateId: string): Promise<any> => {
-  try {
-    const response = await apiClient.delete(`/api/candidates/${candidateId}`);
-    return response.data;
-  } catch (error) {
-    if (axios.isAxiosError(error)) {
-      throw new Error(
-        error.response?.data?.detail || 'Failed to delete candidate. Please try again.'
-      );
-    }
-    throw new Error('An unexpected error occurred. Please try again.');
-  }
-};
-
-export interface DashboardStats {
-  total_candidates: number;
-  jobs_matched: number;
-  avg_match_score: number;
-  success_rate: number;
+export interface ScreeningQuestionsRequest {
+  candidate_id: string;
+  job_text: string;
 }
-
-export const getDashboardStats = async (): Promise<DashboardStats> => {
-  try {
-    const response = await apiClient.get<DashboardStats>('/api/stats');
-    return response.data;
-  } catch (error) {
-    if (axios.isAxiosError(error)) {
-      throw new Error(
-        error.response?.data?.detail || 'Failed to fetch dashboard stats. Please try again.'
-      );
-    }
-    throw new Error('An unexpected error occurred. Please try again.');
-  }
-};
 
 export interface ScreeningQuestionsResponse {
   candidate_id: string;
   candidate_name: string;
   questions: string[];
 }
-
-export const getScreeningQuestions = async (
-  candidateId: string,
-  jobText: string
-): Promise<ScreeningQuestionsResponse> => {
-  try {
-    const response = await apiClient.post<ScreeningQuestionsResponse>('/api/screening-questions', {
-      candidate_id: candidateId,
-      job_text: jobText,
-    });
-    return response.data;
-  } catch (error) {
-    if (axios.isAxiosError(error)) {
-      throw new Error(
-        error.response?.data?.detail || 'Failed to generate screening questions. Please try again.'
-      );
-    }
-    throw new Error('An unexpected error occurred. Please try again.');
-  }
-};
 
 export interface AssessmentAnswer {
   question: string;
@@ -319,7 +91,6 @@ export interface AssessmentAnswer {
 
 export interface QuestionScore {
   question: string;
-  answer: string;
   score: number;
   feedback: string;
 }
@@ -338,27 +109,11 @@ export interface AssessmentEvaluationResponse {
   hiring_recommendation: string;
 }
 
-export const evaluateAssessment = async (
-  candidateId: string,
-  jobText: string,
-  answers: AssessmentAnswer[]
-): Promise<AssessmentEvaluationResponse> => {
-  try {
-    const response = await apiClient.post<AssessmentEvaluationResponse>('/api/evaluate-assessment', {
-      candidate_id: candidateId,
-      job_text: jobText,
-      answers: answers,
-    });
-    return response.data;
-  } catch (error) {
-    if (axios.isAxiosError(error)) {
-      throw new Error(
-        error.response?.data?.detail || 'Failed to evaluate assessment. Please try again.'
-      );
-    }
-    throw new Error('An unexpected error occurred. Please try again.');
-  }
-};
+export interface AssessmentEvaluationRequest {
+  candidate_id: string;
+  job_text: string;
+  answers: AssessmentAnswer[];
+}
 
 export interface ChatMessage {
   role: 'user' | 'assistant';
@@ -373,11 +128,338 @@ export interface CandidateReference {
   similarity_score: number;
 }
 
+export interface ChatRequest {
+  query: string;
+  chat_history: ChatMessage[];
+  top_k?: number;
+}
+
 export interface ChatResponse {
   response: string;
   relevant_candidates: CandidateReference[];
   query: string;
 }
+
+// ==================== Profile Management ====================
+
+export interface ProfileSearchResult {
+  id: string;
+  name: string;
+  skills: string[];
+  experience: string;
+  profile_summary: string;
+  similarity_score: number;
+}
+
+export interface ProfileSearchResponse {
+  profiles: ProfileSearchResult[];
+  total_count: number;
+  query: string;
+}
+
+export interface ProfileListItem {
+  id: string;
+  name: string;
+  skills: string[];
+  experience: string;
+  profile_summary: string;
+}
+
+export interface ProfileListResponse {
+  profiles: ProfileListItem[];
+  total_count: number;
+  limit: number;
+  offset: number;
+  has_more: boolean;
+}
+
+export interface ProfileDetails {
+  id: string;
+  name: string;
+  skills: string[];
+  experience: string;
+  education: string;
+  full_profile: string;
+}
+
+// ==================== Job Description Management ====================
+
+export interface JobDescription {
+  id: number;
+  title: string;
+  company: string;
+  description: string;
+  requirements?: string;
+  location?: string;
+  salary_range?: string;
+  employment_type?: string;
+  experience_level?: string;
+  skills_required?: string[];
+  benefits?: string;
+  created_by: number;
+  created_at: string;
+  updated_at: string;
+  is_active: boolean;
+}
+
+export interface JobDescriptionCreate {
+  title: string;
+  company: string;
+  description: string;
+  requirements?: string;
+  location?: string;
+  salary_range?: string;
+  employment_type?: string;
+  experience_level?: string;
+  skills_required?: string[];
+  benefits?: string;
+}
+
+export interface JobDescriptionUpdate {
+  title?: string;
+  company?: string;
+  description?: string;
+  requirements?: string;
+  location?: string;
+  salary_range?: string;
+  employment_type?: string;
+  experience_level?: string;
+  skills_required?: string[];
+  benefits?: string;
+  is_active?: boolean;
+}
+
+export interface JobDescriptionListResponse {
+  job_descriptions: JobDescription[];
+  total_count: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
+}
+
+export interface JobDescriptionSearchParams {
+  page?: number;
+  page_size?: number;
+  search?: string;
+  company?: string;
+  location?: string;
+  employment_type?: string;
+  experience_level?: string;
+  is_active?: boolean;
+}
+
+// ==================== Auth Types ====================
+
+export type UserRole = 'recruiter' | 'manager' | 'admin';
+
+export interface User {
+  id: number;
+  email: string;
+  full_name: string;
+  role: UserRole;
+  active: boolean;
+}
+
+export interface RegisterRequest {
+  email: string;
+  password: string;
+  full_name: string;
+  role: UserRole;
+}
+
+export interface UserUpdate {
+  email?: string;
+  password?: string;
+  full_name?: string;
+  role?: UserRole;
+  active?: boolean;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface AuthResponse {
+  access_token: string;
+  token_type: string;
+  user: User;
+}
+
+export interface ActivityLog {
+  id: number;
+  user_id: number;
+  action: string;
+  entity_type?: string;
+  entity_id?: string;
+  timestamp: string;
+  metadata_json?: string;
+  ip_address?: string;
+  user_agent?: string;
+}
+
+export interface AdminStats {
+  total_users: number;
+  active_users: number;
+  total_activities: number;
+  activities_today: number;
+  users_by_role: Record<string, number>;
+  recent_activities: ActivityLog[];
+}
+
+export interface UserListResponse {
+  users: User[];
+  total_count: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
+}
+
+export interface ActivityLogListResponse {
+  activity_logs: ActivityLog[];
+  total_count: number;
+  page: number;
+  page_size: number;
+  total_pages: number;
+}
+
+// ==================== Dashboard Analytics ====================
+
+export interface DashboardStats {
+  candidate_analytics: {
+    total_candidates: number;
+    candidates_with_skills: number;
+    avg_skills_per_candidate: number;
+    top_skills: Record<string, number>;
+    experience_distribution: Record<string, number>;
+    education_levels: Record<string, number>;
+  };
+  user_analytics: {
+    total_users: number;
+    active_users: number;
+    users_by_role: Record<string, number>;
+  };
+  activity_analytics: {
+    total_activities: number;
+    recent_activities_30d: number;
+    recent_activities_7d: number;
+    activity_by_type: Record<string, number>;
+  };
+  chat_analytics: {
+    total_chat_queries: number;
+    queries_today: number;
+    avg_response_time: number;
+    popular_query_types: {
+      skill_searches: number;
+      experience_searches: number;
+      location_searches: number;
+      general_queries: number;
+    };
+  };
+  system_health: {
+    database_connected: boolean;
+    vector_store_accessible: boolean;
+    api_responsive: boolean;
+    last_updated: string;
+  };
+  legacy_stats: {
+    total_candidates: number;
+    jobs_matched: number;
+    avg_match_score: number;
+    success_rate: number;
+  };
+}
+
+// ==================== Core API Functions ====================
+
+export const findMatches = async (jobText: string): Promise<MatchResponse> => {
+  try {
+    const response = await apiClient.post<MatchResponse>('/api/match', {
+      job_text: jobText,
+    });
+    return response.data;
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      throw new Error(
+        error.response?.data?.detail || 'Failed to find matches. Please try again.'
+      );
+    }
+    throw new Error('An unexpected error occurred. Please try again.');
+  }
+};
+
+export const getExplanation = async (candidateId: string): Promise<ExplanationResponse> => {
+  try {
+    const response = await apiClient.get<ExplanationResponse>(`/api/explain/${candidateId}`);
+    return response.data;
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      throw new Error(
+        error.response?.data?.detail || 'Failed to get explanation. Please try again.'
+      );
+    }
+    throw new Error('An unexpected error occurred. Please try again.');
+  }
+};
+
+export const getAllCandidates = async (): Promise<Candidate[]> => {
+  try {
+    const response = await apiClient.get<{candidates: Candidate[], total: number}>('/api/candidates');
+    return response.data.candidates || [];
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      throw new Error(
+        error.response?.data?.detail || 'Failed to fetch candidates. Please try again.'
+      );
+    }
+    throw new Error('An unexpected error occurred. Please try again.');
+  }
+};
+
+export const uploadCandidate = async (candidate: CandidateUpload): Promise<{ message: string; candidate_id: string; total_candidates: number }> => {
+  try {
+    const response = await apiClient.post<{ message: string; candidate_id: string; total_candidates: number }>('/api/candidates', candidate);
+    return response.data;
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      throw new Error(
+        error.response?.data?.detail || 'Failed to upload candidate. Please try again.'
+      );
+    }
+    throw new Error('An unexpected error occurred. Please try again.');
+  }
+};
+
+export const getScreeningQuestions = async (candidateId: string, jobText: string): Promise<ScreeningQuestionsResponse> => {
+  try {
+    const response = await apiClient.post<ScreeningQuestionsResponse>('/api/screening-questions', {
+      candidate_id: candidateId,
+      job_text: jobText,
+    });
+    return response.data;
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      throw new Error(
+        error.response?.data?.detail || 'Failed to generate screening questions. Please try again.'
+      );
+    }
+    throw new Error('An unexpected error occurred. Please try again.');
+  }
+};
+
+export const evaluateAssessment = async (request: AssessmentEvaluationRequest): Promise<AssessmentEvaluationResponse> => {
+  try {
+    const response = await apiClient.post<AssessmentEvaluationResponse>('/api/evaluate-assessment', request);
+    return response.data;
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      throw new Error(
+        error.response?.data?.detail || 'Failed to evaluate assessment. Please try again.'
+      );
+    }
+    throw new Error('An unexpected error occurred. Please try again.');
+  }
+};
 
 export const sendChatMessage = async (
   query: string,
@@ -398,6 +480,118 @@ export const sendChatMessage = async (
       );
     }
     throw new Error('An unexpected error occurred. Please try again.');
+  }
+};
+
+// ==================== Profile Management API Functions ====================
+
+export const searchProfiles = async (
+  query: string,
+  limit: number = 10,
+  minSimilarity: number = 0.0
+): Promise<ProfileSearchResponse> => {
+  try {
+    const response = await apiClient.get<ProfileSearchResponse>('/api/profiles/search', {
+      params: { query, limit, min_similarity: minSimilarity }
+    });
+    return response.data;
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      throw new Error(
+        error.response?.data?.detail || 'Failed to search profiles. Please try again.'
+      );
+    }
+    throw new Error('An unexpected error occurred. Please try again.');
+  }
+};
+
+export const listAllProfiles = async (
+  limit: number = 50,
+  offset: number = 0
+): Promise<ProfileListResponse> => {
+  try {
+    const response = await apiClient.get<ProfileListResponse>('/api/profiles/list', {
+      params: { limit, offset }
+    });
+    return response.data;
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      throw new Error(
+        error.response?.data?.detail || 'Failed to list profiles. Please try again.'
+      );
+    }
+    throw new Error('An unexpected error occurred. Please try again.');
+  }
+};
+
+export const getProfileDetails = async (profileId: string): Promise<ProfileDetails> => {
+  try {
+    const response = await apiClient.get<ProfileDetails>(`/api/profiles/${profileId}`);
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching profile details:', error);
+    throw error;
+  }
+};
+
+// ==================== Job Description API Functions ====================
+
+export const createJobDescription = async (jobDescription: JobDescriptionCreate): Promise<JobDescription> => {
+  try {
+    const response = await apiClient.post<JobDescription>('/api/job-descriptions', jobDescription);
+    return response.data;
+  } catch (error) {
+    console.error('Error creating job description:', error);
+    throw error;
+  }
+};
+
+export const getJobDescriptions = async (params: JobDescriptionSearchParams = {}): Promise<JobDescriptionListResponse> => {
+  try {
+    const response = await apiClient.get<JobDescriptionListResponse>('/api/job-descriptions', { params });
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching job descriptions:', error);
+    throw error;
+  }
+};
+
+export const getJobDescription = async (id: number): Promise<JobDescription> => {
+  try {
+    const response = await apiClient.get<JobDescription>(`/api/job-descriptions/${id}`);
+    return response.data;
+  } catch (error) {
+    console.error('Error fetching job description:', error);
+    throw error;
+  }
+};
+
+export const updateJobDescription = async (id: number, jobDescription: JobDescriptionUpdate): Promise<JobDescription> => {
+  try {
+    const response = await apiClient.put<JobDescription>(`/api/job-descriptions/${id}`, jobDescription);
+    return response.data;
+  } catch (error) {
+    console.error('Error updating job description:', error);
+    throw error;
+  }
+};
+
+export const deleteJobDescription = async (id: number): Promise<void> => {
+  try {
+    await apiClient.delete(`/api/job-descriptions/${id}`);
+  } catch (error) {
+    console.error('Error deleting job description:', error);
+    throw error;
+  }
+};
+
+export const toggleJobDescriptionActive = async (id: number): Promise<{ message: string; is_active: boolean }> => {
+  try {
+    const response = await apiClient.post<{ message: string; is_active: boolean }>(`/api/job-descriptions/${id}/toggle-active`);
+    return response.data;
+  } catch (error) {
+    console.error('Error toggling job description status:', error);
+    throw error;
   }
 };
 
@@ -435,8 +629,9 @@ export const logout = async (): Promise<void> => {
   try {
     await apiClient.post('/auth/logout');
   } catch (error) {
-    // Ignore errors on logout
     console.error('Logout error:', error);
+  } finally {
+    localStorage.removeItem('token');
   }
 };
 
@@ -470,27 +665,11 @@ export const getAdminStats = async (): Promise<AdminStats> => {
   }
 };
 
-export interface UserListResponse {
-  users: User[];
-  total: number;
-  limit: number;
-  offset: number;
-}
-
-export const getUsers = async (
-  limit: number = 50,
-  offset: number = 0,
-  role?: UserRole,
-  active?: boolean,
-  search?: string
-): Promise<UserListResponse> => {
+export const getUsers = async (page: number = 1, pageSize: number = 10): Promise<UserListResponse> => {
   try {
-    const params: any = { limit, offset };
-    if (role) params.role = role;
-    if (active !== undefined) params.active = active;
-    if (search) params.search = search;
-    
-    const response = await apiClient.get<UserListResponse>('/admin/users', { params });
+    const response = await apiClient.get<UserListResponse>('/admin/users', {
+      params: { page, page_size: pageSize }
+    });
     return response.data;
   } catch (error) {
     if (axios.isAxiosError(error)) {
@@ -502,9 +681,9 @@ export const getUsers = async (
   }
 };
 
-export const createUser = async (data: RegisterRequest): Promise<User> => {
+export const createUser = async (userData: RegisterRequest): Promise<User> => {
   try {
-    const response = await apiClient.post<User>('/admin/users', data);
+    const response = await apiClient.post<User>('/admin/users', userData);
     return response.data;
   } catch (error) {
     if (axios.isAxiosError(error)) {
@@ -516,9 +695,9 @@ export const createUser = async (data: RegisterRequest): Promise<User> => {
   }
 };
 
-export const updateUser = async (userId: number, data: Partial<RegisterRequest> & { active?: boolean }): Promise<User> => {
+export const updateUser = async (userId: number, userData: UserUpdate): Promise<User> => {
   try {
-    const response = await apiClient.put<User>(`/admin/users/${userId}`, data);
+    const response = await apiClient.put<User>(`/admin/users/${userId}`, userData);
     return response.data;
   } catch (error) {
     if (axios.isAxiosError(error)) {
@@ -543,31 +722,11 @@ export const deleteUser = async (userId: number): Promise<void> => {
   }
 };
 
-export interface ActivityLogListResponse {
-  activities: ActivityLog[];
-  total: number;
-  limit: number;
-  offset: number;
-}
-
-export const getActivityLogs = async (
-  limit: number = 100,
-  offset: number = 0,
-  userId?: number,
-  action?: string,
-  entityType?: string,
-  startDate?: string,
-  endDate?: string
-): Promise<ActivityLogListResponse> => {
+export const getActivityLogs = async (page: number = 1, pageSize: number = 10): Promise<ActivityLogListResponse> => {
   try {
-    const params: any = { limit, offset };
-    if (userId) params.user_id = userId;
-    if (action) params.action = action;
-    if (entityType) params.entity_type = entityType;
-    if (startDate) params.start_date = startDate;
-    if (endDate) params.end_date = endDate;
-    
-    const response = await apiClient.get<ActivityLogListResponse>('/admin/activity', { params });
+    const response = await apiClient.get<ActivityLogListResponse>('/admin/activity', {
+      params: { page, page_size: pageSize }
+    });
     return response.data;
   } catch (error) {
     if (axios.isAxiosError(error)) {
@@ -579,101 +738,18 @@ export const getActivityLogs = async (
   }
 };
 
-// Profile Search and Listing APIs
-export interface ProfileSearchResult {
-  id: string;
-  name: string;
-  skills: string[];
-  experience: string;
-  similarity_score: number;
-  profile_summary: string;
-}
+// ==================== Dashboard Analytics API Functions ====================
 
-export interface ProfileSearchResponse {
-  profiles: ProfileSearchResult[];
-  total_found: number;
-  query: string;
-  limit: number;
-  min_similarity: number;
-}
-
-export interface ProfileListItem {
-  id: string;
-  name: string;
-  skills: string[];
-  experience: string;
-  education: string;
-  profile_summary: string;
-  created_at: string;
-}
-
-export interface ProfileListResponse {
-  profiles: ProfileListItem[];
-  total_count: number;
-  limit: number;
-  offset: number;
-  has_more: boolean;
-}
-
-export interface ProfileDetails {
-  id: string;
-  name: string;
-  skills: string[];
-  experience: string;
-  education: string;
-  full_profile: string;
-  created_at: string;
-  metadata: any;
-}
-
-export const searchProfiles = async (
-  query: string = "",
-  limit: number = 20,
-  minSimilarity: number = 0.0
-): Promise<ProfileSearchResponse> => {
+export const getDashboardStats = async (): Promise<DashboardStats> => {
   try {
-    const params = { query, limit, min_similarity: minSimilarity };
-    const response = await apiClient.get<ProfileSearchResponse>('/api/profiles/search', { params });
+    const response = await apiClient.get<DashboardStats>('/api/stats');
     return response.data;
   } catch (error) {
     if (axios.isAxiosError(error)) {
       throw new Error(
-        error.response?.data?.detail || 'Failed to search profiles.'
+        error.response?.data?.detail || 'Failed to get dashboard statistics.'
       );
     }
     throw new Error('An unexpected error occurred. Please try again.');
   }
 };
-
-export const listAllProfiles = async (
-  limit: number = 50,
-  offset: number = 0
-): Promise<ProfileListResponse> => {
-  try {
-    const params = { limit, offset };
-    const response = await apiClient.get<ProfileListResponse>('/api/profiles/list', { params });
-    return response.data;
-  } catch (error) {
-    if (axios.isAxiosError(error)) {
-      throw new Error(
-        error.response?.data?.detail || 'Failed to list profiles.'
-      );
-    }
-    throw new Error('An unexpected error occurred. Please try again.');
-  }
-};
-
-export const getProfileDetails = async (profileId: string): Promise<ProfileDetails> => {
-  try {
-    const response = await apiClient.get<ProfileDetails>(`/api/profiles/${profileId}`);
-    return response.data;
-  } catch (error) {
-    if (axios.isAxiosError(error)) {
-      throw new Error(
-        error.response?.data?.detail || 'Failed to get profile details.'
-      );
-    }
-    throw new Error('An unexpected error occurred. Please try again.');
-  }
-};
-

@@ -71,7 +71,7 @@ export const Login = () => {
               Welcome Back
             </h1>
             <p className="text-muted-foreground">
-              Sign in to access the Semantic Job Matching Engine
+              Sign in to access the Recruitment Agent
             </p>
           </div>
 
