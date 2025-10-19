@@ -76,3 +76,28 @@ class AssessmentEvaluationResponse(BaseModel):
     recommendations: List[str]
     hiring_recommendation: str
 
+class ChatMessage(BaseModel):
+    """Model for a chat message"""
+    role: str = Field(..., description="Role: 'user' or 'assistant'")
+    content: str = Field(..., description="Message content")
+
+class ChatRequest(BaseModel):
+    """Request model for chat with profiles"""
+    query: str = Field(..., min_length=1, description="User's question or query")
+    chat_history: List[ChatMessage] = Field(default=[], description="Previous chat messages")
+    top_k: int = Field(default=5, ge=1, le=10, description="Number of candidates to retrieve")
+
+class CandidateReference(BaseModel):
+    """Model for a candidate reference in chat response"""
+    id: str
+    name: str
+    skills: List[str]
+    experience: str
+    similarity_score: float
+
+class ChatResponse(BaseModel):
+    """Response model for chat with profiles"""
+    response: str = Field(..., description="AI-generated response")
+    relevant_candidates: List[CandidateReference] = Field(..., description="Relevant candidate profiles")
+    query: str = Field(..., description="Original user query")
+

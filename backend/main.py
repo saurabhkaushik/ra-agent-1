@@ -3,12 +3,18 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse, FileResponse
 from starlette.middleware.sessions import SessionMiddleware
 from contextlib import asynccontextmanager
+from sqlalchemy.orm import Session
 import os
 from dotenv import load_dotenv
 import httpx
 import uuid
 import shutil
 from datetime import datetime
+import logging
+
+# Configure logging
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
 # Suppress ChromaDB telemetry warnings
 import suppress_telemetry
@@ -21,7 +27,9 @@ from models import (
     ScreeningQuestionsRequest, 
     ScreeningQuestionsResponse,
     AssessmentEvaluationRequest,
-    AssessmentEvaluationResponse
+    AssessmentEvaluationResponse,
+    ChatRequest,
+    ChatResponse
 )
 from embeddings import generate_embedding
 from vector_store import query_similar_candidates, get_candidate_by_id, store_candidate_embeddings, get_collection_count
@@ -29,7 +37,9 @@ from ranker import calculate_relevance_score
 from explainer import generate_explanation
 from screening import generate_screening_questions
 from assessment import evaluate_assessment
+from rag_chat import chat_with_profiles
 from mock_data import initialize_vector_store
+from database import get_db
 from auth import (
     create_access_token, 
     get_current_user, 
@@ -53,6 +63,11 @@ load_dotenv()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startup
+    print("Initializing database...")
+    from database import Base, engine
+    Base.metadata.create_all(bind=engine)
+    print("Database initialized successfully!")
+    
     print("Initializing vector store with mock data...")
     await initialize_vector_store()
     print("Vector store initialized successfully!")
@@ -131,7 +146,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# ============= Authentication Endpoints =============
+# ============= Include Auth & Admin Routers =============
+from auth_routes import router as auth_router
+from admin_routes import router as admin_router
+
+app.include_router(auth_router)
+app.include_router(admin_router)
+
+# ============= Authentication Endpoints (OAuth) =============
 
 @app.get("/auth/login/google")
 async def login_google(request: Request):
@@ -141,9 +163,14 @@ async def login_google(request: Request):
 
 
 @app.get("/auth/callback/google")
-async def auth_google_callback(request: Request):
+async def auth_google_callback(request: Request, db: Session = Depends(get_db)):
     """Handle Google OAuth callback"""
     try:
+        from database import get_db
+        from db_models import User, UserRole
+        from auth_utils import create_access_token as create_jwt_token, get_password_hash
+        from activity_logger import ActivityLogger
+        
         token = await oauth.google.authorize_access_token(request)
         user_info = token.get('userinfo')
         
@@ -154,17 +181,30 @@ async def auth_google_callback(request: Request):
         name = user_info.get('name')
         picture = user_info.get('picture')
         
-        # Check if user exists, otherwise create new user
-        user = get_user_by_email(email)
+        # Check if user exists in SQL database
+        user = db.query(User).filter(User.email == email).first()
+        
         if not user:
-            user = store_user(email, {
-                "name": name,
-                "picture": picture,
-                "provider": "google"
-            })
+            # Create new user with OAuth
+            import secrets
+            user = User(
+                email=email,
+                password_hash=get_password_hash(secrets.token_urlsafe(32)),  # Random password for OAuth users
+                full_name=name,
+                role=UserRole.RECRUITER,
+                active=True
+            )
+            db.add(user)
+            db.commit()
+            db.refresh(user)
+        
+        # Log login activity
+        ip_address = request.client.host if request.client else "unknown"
+        user_agent = request.headers.get("User-Agent", "unknown")
+        ActivityLogger.log_login(db, user, ip_address, user_agent)
         
         # Create JWT token
-        access_token = create_access_token(data={"sub": email})
+        access_token = create_jwt_token(data={"sub": email, "role": user.role.value})
         
         # Redirect to frontend with token
         return RedirectResponse(
@@ -173,6 +213,8 @@ async def auth_google_callback(request: Request):
         
     except Exception as e:
         print(f"Google OAuth error: {e}")
+        import traceback
+        traceback.print_exc()
         return RedirectResponse(url=f"{FRONTEND_URL}/login?error=google_auth_failed")
 
 
@@ -184,17 +226,42 @@ async def login_linkedin(request: Request):
 
 
 @app.get("/auth/callback/linkedin")
-async def auth_linkedin_callback(request: Request):
+async def auth_linkedin_callback(request: Request, db: Session = Depends(get_db)):
     """Handle LinkedIn OAuth callback"""
     try:
-        token = await oauth.linkedin.authorize_access_token(request)
+        from database import get_db
+        from db_models import User, UserRole
+        from auth_utils import create_access_token as create_jwt_token, get_password_hash
+        from activity_logger import ActivityLogger
         
-        # Get user info from LinkedIn API
+        # Manually handle token exchange to avoid OIDC validation
+        code = request.query_params.get('code')
+        if not code:
+            raise HTTPException(status_code=400, detail="No authorization code provided")
+        
+        # Exchange code for access token
         async with httpx.AsyncClient() as client:
-            # Get basic profile
+            token_response = await client.post(
+                'https://www.linkedin.com/oauth/v2/accessToken',
+                data={
+                    'grant_type': 'authorization_code',
+                    'code': code,
+                    'redirect_uri': str(request.url_for('auth_linkedin_callback')),
+                    'client_id': os.getenv('LINKEDIN_CLIENT_ID'),
+                    'client_secret': os.getenv('LINKEDIN_CLIENT_SECRET'),
+                }
+            )
+            token_response.raise_for_status()
+            token_data = token_response.json()
+            access_token_linkedin = token_data.get('access_token')
+            
+            if not access_token_linkedin:
+                raise HTTPException(status_code=400, detail="Failed to get access token from LinkedIn")
+            
+            # Get user info from LinkedIn API
             profile_response = await client.get(
                 'https://api.linkedin.com/v2/userinfo',
-                headers={'Authorization': f'Bearer {token["access_token"]}'}
+                headers={'Authorization': f'Bearer {access_token_linkedin}'}
             )
             profile_response.raise_for_status()
             user_info = profile_response.json()
@@ -206,17 +273,30 @@ async def auth_linkedin_callback(request: Request):
         if not email:
             raise HTTPException(status_code=400, detail="Failed to get email from LinkedIn")
         
-        # Check if user exists, otherwise create new user
-        user = get_user_by_email(email)
+        # Check if user exists in SQL database
+        user = db.query(User).filter(User.email == email).first()
+        
         if not user:
-            user = store_user(email, {
-                "name": name,
-                "picture": picture,
-                "provider": "linkedin"
-            })
+            # Create new user with OAuth
+            import secrets
+            user = User(
+                email=email,
+                password_hash=get_password_hash(secrets.token_urlsafe(32)),  # Random password for OAuth users
+                full_name=name,
+                role=UserRole.RECRUITER,
+                active=True
+            )
+            db.add(user)
+            db.commit()
+            db.refresh(user)
+        
+        # Log login activity
+        ip_address = request.client.host if request.client else "unknown"
+        user_agent = request.headers.get("User-Agent", "unknown")
+        ActivityLogger.log_login(db, user, ip_address, user_agent)
         
         # Create JWT token
-        access_token = create_access_token(data={"sub": email})
+        access_token = create_jwt_token(data={"sub": email, "role": user.role.value})
         
         # Redirect to frontend with token
         return RedirectResponse(
@@ -225,20 +305,12 @@ async def auth_linkedin_callback(request: Request):
         
     except Exception as e:
         print(f"LinkedIn OAuth error: {e}")
+        import traceback
+        traceback.print_exc()
         return RedirectResponse(url=f"{FRONTEND_URL}/login?error=linkedin_auth_failed")
 
 
-@app.get("/auth/me")
-async def get_current_user_info(current_user: dict = Depends(get_current_user)):
-    """Get current authenticated user information"""
-    return current_user
-
-
-@app.post("/auth/logout")
-async def logout(current_user: dict = Depends(get_current_user)):
-    """Logout current user"""
-    # In a production app, you might want to blacklist the token
-    return {"message": "Logged out successfully"}
+# Old auth endpoints removed - now handled by auth_routes.py
 
 
 # ============= Health Check =============
@@ -761,14 +833,16 @@ async def delete_candidate_endpoint(candidate_id: str):
 
 @app.post("/api/screening-questions", response_model=ScreeningQuestionsResponse)
 async def get_screening_questions(
-    request: ScreeningQuestionsRequest,
-    current_user: dict = Depends(get_current_user)
+    request: ScreeningQuestionsRequest
 ):
     """
     Generate screening questions for a candidate based on job description.
     
     This endpoint generates 10 tailored screening questions to assess the candidate's
     suitability for the specific job role.
+    
+    Note: Authentication removed to allow public access during development.
+    Add back with: current_user: User = Depends(get_current_user) from auth_utils
     """
     try:
         # Get candidate profile
@@ -794,8 +868,7 @@ async def get_screening_questions(
 
 @app.post("/api/evaluate-assessment", response_model=AssessmentEvaluationResponse)
 async def evaluate_candidate_assessment(
-    request: AssessmentEvaluationRequest,
-    current_user: dict = Depends(get_current_user)
+    request: AssessmentEvaluationRequest
 ):
     """
     Evaluate a candidate's assessment answers using LLM.
@@ -853,6 +926,218 @@ async def evaluate_candidate_assessment(
         import traceback
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=f"Error evaluating assessment: {str(e)}")
+
+
+@app.get("/api/profiles/search")
+async def search_profiles(
+    query: str = "",
+    limit: int = 20,
+    min_similarity: float = 0.0
+):
+    """
+    Search for candidate profiles based on a query.
+    
+    Args:
+        query: Search query (empty for all profiles)
+        limit: Maximum number of results to return
+        min_similarity: Minimum similarity score (0.0 to 1.0)
+        
+    Returns:
+        List of matching candidate profiles with similarity scores
+    """
+    try:
+        from vector_store import collection
+        from rag_chat import search_relevant_candidates
+        
+        if query.strip():
+            # Search with query
+            candidates = search_relevant_candidates(collection, query, limit)
+            # Filter by minimum similarity
+            candidates = [c for c in candidates if c['similarity_score'] >= min_similarity]
+        else:
+            # Get all profiles (no query)
+            try:
+                # Get all documents from the collection
+                results = collection.get(include=['documents', 'metadatas'])
+                candidates = []
+                
+                if results and results['documents']:
+                    for i, doc in enumerate(results['documents']):
+                        metadata = results['metadatas'][i] if results['metadatas'] else {}
+                        candidates.append({
+                            'document': doc,
+                            'metadata': metadata,
+                            'similarity_score': 1.0,  # No similarity score for "all" results
+                            'candidate_id': metadata.get('candidate_id', ''),
+                            'name': metadata.get('name', 'Unknown'),
+                            'skills': metadata.get('skills', '').split(',') if metadata.get('skills') else [],
+                            'experience': metadata.get('experience', ''),
+                        })
+                
+                # Limit results
+                candidates = candidates[:limit]
+                
+            except Exception as e:
+                logger.error(f"Error getting all profiles: {e}")
+                candidates = []
+        
+        # Format response
+        profile_list = []
+        for candidate in candidates:
+            profile_list.append({
+                'id': candidate['candidate_id'],
+                'name': candidate['name'],
+                'skills': candidate['skills'],
+                'experience': candidate['experience'],
+                'similarity_score': candidate['similarity_score'],
+                'profile_summary': candidate['document'][:200] + "..." if len(candidate['document']) > 200 else candidate['document']
+            })
+        
+        return {
+            'profiles': profile_list,
+            'total_found': len(profile_list),
+            'query': query,
+            'limit': limit,
+            'min_similarity': min_similarity
+        }
+        
+    except Exception as e:
+        logger.error(f"Error searching profiles: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error searching profiles: {str(e)}")
+
+@app.get("/api/profiles/list")
+async def list_all_profiles(
+    limit: int = 50,
+    offset: int = 0
+):
+    """
+    List all candidate profiles with pagination.
+    
+    Args:
+        limit: Maximum number of profiles to return
+        offset: Number of profiles to skip
+        
+    Returns:
+        Paginated list of all candidate profiles
+    """
+    try:
+        from vector_store import collection
+        
+        # Get all documents from the collection
+        results = collection.get(include=['documents', 'metadatas'])
+        all_profiles = []
+        
+        if results and results['documents']:
+            for i, doc in enumerate(results['documents']):
+                metadata = results['metadatas'][i] if results['metadatas'] else {}
+                all_profiles.append({
+                    'id': metadata.get('candidate_id', f'candidate_{i}'),
+                    'name': metadata.get('name', 'Unknown'),
+                    'skills': metadata.get('skills', '').split(',') if metadata.get('skills') else [],
+                    'experience': metadata.get('experience', ''),
+                    'education': metadata.get('education', ''),
+                    'profile_summary': doc[:300] + "..." if len(doc) > 300 else doc,
+                    'created_at': metadata.get('created_at', ''),
+                })
+        
+        # Apply pagination
+        total_count = len(all_profiles)
+        paginated_profiles = all_profiles[offset:offset + limit]
+        
+        return {
+            'profiles': paginated_profiles,
+            'total_count': total_count,
+            'limit': limit,
+            'offset': offset,
+            'has_more': offset + limit < total_count
+        }
+        
+    except Exception as e:
+        logger.error(f"Error listing profiles: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error listing profiles: {str(e)}")
+
+@app.get("/api/profiles/{profile_id}")
+async def get_profile_details(profile_id: str):
+    """
+    Get detailed information about a specific candidate profile.
+    
+    Args:
+        profile_id: ID of the candidate profile
+        
+    Returns:
+        Detailed profile information
+    """
+    try:
+        from vector_store import collection
+        
+        # Search for the specific profile
+        results = collection.get(
+            where={"candidate_id": profile_id},
+            include=['documents', 'metadatas']
+        )
+        
+        if not results or not results['documents']:
+            raise HTTPException(status_code=404, detail="Profile not found")
+        
+        # Get the first (and should be only) result
+        doc = results['documents'][0]
+        metadata = results['metadatas'][0] if results['metadatas'] else {}
+        
+        return {
+            'id': profile_id,
+            'name': metadata.get('name', 'Unknown'),
+            'skills': metadata.get('skills', '').split(',') if metadata.get('skills') else [],
+            'experience': metadata.get('experience', ''),
+            'education': metadata.get('education', ''),
+            'full_profile': doc,
+            'created_at': metadata.get('created_at', ''),
+            'metadata': metadata
+        }
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error getting profile details: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error getting profile details: {str(e)}")
+
+@app.post("/api/chat", response_model=ChatResponse)
+async def chat_with_candidate_profiles(
+    request: ChatRequest
+):
+    """
+    Chat with candidate profiles using RAG (Retrieval-Augmented Generation).
+    
+    This endpoint:
+    - Searches for relevant candidates based on the query
+    - Uses Gemini to generate contextual responses
+    - Maintains chat history for context
+    - Returns relevant candidate references
+    """
+    try:
+        # Convert chat history to dict format
+        chat_history = [
+            {'role': msg.role, 'content': msg.content}
+            for msg in request.chat_history
+        ]
+        
+        # Get the vector store collection
+        from vector_store import collection
+        
+        # Call the RAG chat function
+        result = chat_with_profiles(
+            collection=collection,
+            query=request.query,
+            chat_history=chat_history,
+            top_k=request.top_k
+        )
+        
+        return ChatResponse(**result)
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error in chat endpoint: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error processing chat: {str(e)}")
 
 
 if __name__ == "__main__":

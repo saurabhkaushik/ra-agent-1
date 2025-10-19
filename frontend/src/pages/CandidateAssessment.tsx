@@ -216,20 +216,20 @@ export function CandidateAssessment() {
   // If assessment is started, show assessment page
   if (assessmentStarted) {
     return (
-      <div className="min-h-screen bg-gray-50 p-8">
+      <div className="min-h-screen bg-background p-8">
         {/* Header */}
         <div className="max-w-4xl mx-auto mb-8">
-          <div className="bg-white rounded-lg border p-6">
+          <div className="bg-card rounded-lg border border-border p-6">
             <div className="flex items-center justify-between">
               <div>
-                <h1 className="text-2xl font-bold text-gray-900">Candidate Assessment</h1>
-                <p className="text-sm text-gray-600 mt-1">
+                <h1 className="text-2xl font-bold text-foreground">Candidate Assessment</h1>
+                <p className="text-sm text-muted-foreground mt-1">
                   Candidate: <span className="font-semibold">{selectedCandidate?.name}</span>
                 </p>
               </div>
               <div className="text-right">
-                <div className="text-sm text-gray-600">Progress</div>
-                <div className="text-2xl font-bold text-blue-600">
+                <div className="text-sm text-muted-foreground">Progress</div>
+                <div className="text-2xl font-bold text-primary">
                   {answers.filter(a => a.answer.trim()).length}/10
                 </div>
               </div>
@@ -240,17 +240,17 @@ export function CandidateAssessment() {
         {/* Questions */}
         <div className="max-w-4xl mx-auto space-y-6">
           {questions.map((question, index) => (
-            <div key={index} className="bg-white rounded-lg border p-6">
+            <div key={index} className="bg-card rounded-lg border border-border p-6">
               {/* Question */}
               <div className="flex items-start gap-4 mb-4">
-                <span className="flex-shrink-0 w-8 h-8 bg-blue-600 text-white rounded-full flex items-center justify-center font-semibold text-sm">
+                <span className="flex-shrink-0 w-8 h-8 bg-primary text-white rounded-full flex items-center justify-center font-semibold text-sm">
                   {index + 1}
                 </span>
                 <div className="flex-1">
-                  <p className="text-gray-900 font-medium leading-relaxed">{question}</p>
+                  <p className="text-foreground font-medium leading-relaxed">{question}</p>
                 </div>
                 {answers[index].answer.trim() && (
-                  <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0" />
+                  <CheckCircle className="w-5 h-5 text-green-500 flex-shrink-0" />
                 )}
               </div>
 
@@ -260,7 +260,7 @@ export function CandidateAssessment() {
                   value={answers[index].answer}
                   onChange={(e) => handleAnswerChange(index, e.target.value)}
                   placeholder="Type your answer here or use the Record button to speak..."
-                  className="w-full h-32 p-4 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+                  className="w-full h-32 p-4 bg-input border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-none"
                   disabled={recordingIndex === index}
                 />
                 
@@ -295,7 +295,7 @@ export function CandidateAssessment() {
                       </Button>
                     )}
                   </div>
-                  <div className="text-xs text-gray-500">
+                  <div className="text-xs text-muted-foreground">
                     {answers[index].answer.length} characters
                   </div>
                 </div>
@@ -306,10 +306,10 @@ export function CandidateAssessment() {
 
         {/* Submit Section */}
         <div className="max-w-4xl mx-auto mt-8">
-          <div className="bg-white rounded-lg border p-6">
+          <div className="bg-card rounded-lg border border-border p-6">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-muted-foreground">
                   Answered {answers.filter(a => a.answer.trim()).length} of 10 questions
                 </p>
                 {answers.filter(a => !a.answer.trim()).length > 0 && (
@@ -381,8 +381,8 @@ export function CandidateAssessment() {
         {/* Left Column: Candidate Selection & Job Description */}
         <div className="space-y-6">
           {/* Candidate Selection Card */}
-          <div className="bg-white rounded-lg border p-6">
-            <h2 className="text-xl font-semibold mb-4">Step 1: Select Candidate</h2>
+          <div className="bg-card rounded-lg border border-border p-6">
+            <h2 className="text-xl font-semibold text-foreground mb-4">Step 1: Select Candidate</h2>
             
             {/* Search */}
             <div className="relative mb-4">
@@ -404,8 +404,8 @@ export function CandidateAssessment() {
             )}
 
             {error && (
-              <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-                <p className="text-red-800 text-sm">{error}</p>
+              <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-4">
+                <p className="text-destructive text-sm">{error}</p>
               </div>
             )}
 
@@ -451,20 +451,20 @@ export function CandidateAssessment() {
           </div>
 
           {/* Job Description Input */}
-          <div className="bg-white rounded-lg border p-6">
-            <h2 className="text-xl font-semibold mb-4">Step 2: Enter Job Description</h2>
+          <div className="bg-card rounded-lg border border-border p-6">
+            <h2 className="text-xl font-semibold text-foreground mb-4">Step 2: Enter Job Description</h2>
             <textarea
               value={jobDescription}
               onChange={(e) => setJobDescription(e.target.value)}
               placeholder="Enter the job description here (minimum 50 characters)..."
-              className="w-full h-48 p-4 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+              className="w-full h-48 p-4 bg-input border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-none"
             />
             <div className="flex items-center justify-between mt-2">
-              <p className="text-sm text-gray-500">
+              <p className="text-sm text-muted-foreground">
                 {jobDescription.length} / 50 characters minimum
               </p>
               {jobDescription.length >= 50 && (
-                <span className="text-sm text-green-600 font-medium">✓ Ready</span>
+                <span className="text-sm text-green-500 font-medium">✓ Ready</span>
               )}
             </div>
           </div>
@@ -472,44 +472,44 @@ export function CandidateAssessment() {
 
         {/* Right Column: Instructions */}
         <div className="space-y-6">
-          <div className="bg-blue-50 border border-blue-200 rounded-lg p-6">
-            <h2 className="text-xl font-semibold mb-4 text-blue-900">
+          <div className="bg-primary/10 border border-primary/20 rounded-lg p-6">
+            <h2 className="text-xl font-semibold mb-4 text-foreground">
               <Play className="w-5 h-5 inline mr-2" />
               How Assessment Works
             </h2>
-            <div className="space-y-3 text-sm text-blue-800">
+            <div className="space-y-3 text-sm text-muted-foreground">
               <div className="flex items-start gap-3">
-                <span className="flex-shrink-0 w-6 h-6 bg-blue-600 text-white rounded-full flex items-center justify-center text-xs font-semibold">
+                <span className="flex-shrink-0 w-6 h-6 bg-primary text-white rounded-full flex items-center justify-center text-xs font-semibold">
                   1
                 </span>
                 <p>Select a candidate from the list on the left</p>
               </div>
               <div className="flex items-start gap-3">
-                <span className="flex-shrink-0 w-6 h-6 bg-blue-600 text-white rounded-full flex items-center justify-center text-xs font-semibold">
+                <span className="flex-shrink-0 w-6 h-6 bg-primary text-white rounded-full flex items-center justify-center text-xs font-semibold">
                   2
                 </span>
                 <p>Enter the job description for the position</p>
               </div>
               <div className="flex items-start gap-3">
-                <span className="flex-shrink-0 w-6 h-6 bg-blue-600 text-white rounded-full flex items-center justify-center text-xs font-semibold">
+                <span className="flex-shrink-0 w-6 h-6 bg-primary text-white rounded-full flex items-center justify-center text-xs font-semibold">
                   3
                 </span>
                 <p>Click "Start Assessment" to begin</p>
               </div>
               <div className="flex items-start gap-3">
-                <span className="flex-shrink-0 w-6 h-6 bg-blue-600 text-white rounded-full flex items-center justify-center text-xs font-semibold">
+                <span className="flex-shrink-0 w-6 h-6 bg-primary text-white rounded-full flex items-center justify-center text-xs font-semibold">
                   4
                 </span>
                 <p>Answer 10 tailored assessment questions</p>
               </div>
               <div className="flex items-start gap-3">
-                <span className="flex-shrink-0 w-6 h-6 bg-blue-600 text-white rounded-full flex items-center justify-center text-xs font-semibold">
+                <span className="flex-shrink-0 w-6 h-6 bg-primary text-white rounded-full flex items-center justify-center text-xs font-semibold">
                   5
                 </span>
                 <p>Type answers or use voice recording (click "Record")</p>
               </div>
               <div className="flex items-start gap-3">
-                <span className="flex-shrink-0 w-6 h-6 bg-blue-600 text-white rounded-full flex items-center justify-center text-xs font-semibold">
+                <span className="flex-shrink-0 w-6 h-6 bg-primary text-white rounded-full flex items-center justify-center text-xs font-semibold">
                   6
                 </span>
                 <p>Submit completed assessment for review</p>
@@ -517,39 +517,39 @@ export function CandidateAssessment() {
             </div>
           </div>
 
-          <div className="bg-green-50 border border-green-200 rounded-lg p-6">
-            <h3 className="font-semibold mb-3 text-green-900">
+          <div className="bg-green-500/10 border border-green-500/20 rounded-lg p-6">
+            <h3 className="font-semibold mb-3 text-foreground">
               <Mic className="w-5 h-5 inline mr-2" />
               Voice Recording Feature
             </h3>
-            <p className="text-sm text-green-800 mb-3">
+            <p className="text-sm text-muted-foreground mb-3">
               Each question has a "Record Answer" button that lets you speak your response instead of typing.
             </p>
-            <ul className="text-sm text-green-800 space-y-2">
+            <ul className="text-sm text-muted-foreground space-y-2">
               <li className="flex items-start gap-2">
-                <span className="text-green-600">•</span>
+                <span className="text-green-500">•</span>
                 <span>Click "Record" and start speaking</span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="text-green-600">•</span>
+                <span className="text-green-500">•</span>
                 <span>Your speech is automatically converted to text</span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="text-green-600">•</span>
+                <span className="text-green-500">•</span>
                 <span>Click "Stop Recording" when done</span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="text-green-600">•</span>
+                <span className="text-green-500">•</span>
                 <span>Edit the text if needed before submitting</span>
               </li>
             </ul>
           </div>
 
           {questionsError && (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+            <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-4">
               <div className="flex items-start gap-2">
-                <AlertCircle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
-                <p className="text-red-800 text-sm">{questionsError}</p>
+                <AlertCircle className="w-5 h-5 text-destructive flex-shrink-0 mt-0.5" />
+                <p className="text-destructive text-sm">{questionsError}</p>
               </div>
             </div>
           )}
