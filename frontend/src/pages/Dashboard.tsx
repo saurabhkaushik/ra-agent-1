@@ -86,7 +86,7 @@ export function Dashboard() {
           <Link to="/upload">
             <Button variant="outline" className="w-full h-20 flex flex-col items-center justify-center gap-2">
               <Upload className="h-6 w-6" />
-              <span>Upload Candidate</span>
+              <span>Add Candidate</span>
             </Button>
           </Link>
           <Link to="/screening">

@@ -357,7 +357,7 @@ export function CandidateUpload() {
               ) : (
                 <>
                   <Upload className="mr-2 h-4 w-4" />
-                  Upload Candidate
+                  Add Candidate
                 </>
               )}
             </Button>
