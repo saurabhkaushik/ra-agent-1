@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Briefcase, Upload, Home, Users, LogOut, User, ClipboardList, FileCheck, MessageSquare, Shield } from 'lucide-react';
+import { Briefcase, Home, LogOut, User, FileCheck, MessageSquare, Shield, Settings } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -25,14 +25,9 @@ const navItems = [
     icon: MessageSquare,
   },
   {
-    title: 'Candidates',
-    href: '/candidates',
-    icon: Users,
-  },
-  {
-    title: 'Job Descriptions',
-    href: '/job-descriptions',
-    icon: Briefcase,
+    title: 'Management',
+    href: '/management',
+    icon: Settings,
   },
 ];
 

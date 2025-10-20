@@ -361,6 +361,11 @@ export function CandidateAssessment() {
           isOpen={reportModalOpen}
           onClose={handleCloseReport}
           report={assessmentReport}
+          jobDescription={jobDescription}
+          onSave={() => {
+            console.log('Assessment report saved successfully');
+            // Optionally show a success message or refresh data
+          }}
         />
       </div>
     );
@@ -417,14 +422,14 @@ export function CandidateAssessment() {
                     onClick={() => setSelectedCandidate(candidate)}
                     className={`p-4 rounded-lg border cursor-pointer transition-all ${
                       selectedCandidate?.id === candidate.id
-                        ? 'bg-blue-50 border-blue-500 ring-2 ring-blue-500'
-                        : 'hover:bg-gray-50 border-gray-200'
+                        ? 'bg-primary/15 border-primary ring-2 ring-primary hover:bg-primary/20'
+                        : 'hover:bg-muted border-border hover:border-primary/50'
                     }`}
                   >
-                    <div className="font-semibold text-gray-900">{candidate.name}</div>
-                    <div className="text-sm text-gray-600 mt-1">{candidate.experience}</div>
+                    <div className="font-semibold text-foreground">{candidate.name}</div>
+                    <div className="text-sm text-muted-foreground mt-1">{candidate.experience}</div>
                     {candidate.education && (
-                      <div className="text-xs text-gray-500 mt-1">{candidate.education}</div>
+                      <div className="text-xs text-muted-foreground mt-1">{candidate.education}</div>
                     )}
                     <div className="flex flex-wrap gap-1 mt-2">
                       {candidate.skills.slice(0, 4).map((skill) => (
@@ -442,7 +447,7 @@ export function CandidateAssessment() {
                 ))}
 
                 {filteredCandidates.length === 0 && (
-                  <div className="text-center py-8 text-gray-500">
+                  <div className="text-center py-8 text-muted-foreground">
                     <p>No candidates found</p>
                   </div>
                 )}
@@ -583,6 +588,11 @@ export function CandidateAssessment() {
         isOpen={reportModalOpen}
         onClose={handleCloseReport}
         report={assessmentReport}
+        jobDescription={jobDescription}
+        onSave={() => {
+          console.log('Assessment report saved successfully');
+          // Optionally show a success message or refresh data
+        }}
       />
     </div>
   );

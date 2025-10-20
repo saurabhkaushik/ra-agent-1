@@ -2,8 +2,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } f
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
 import { Progress } from './ui/progress';
-import { CheckCircle, AlertCircle, TrendingUp, TrendingDown, Award, FileText, Download } from 'lucide-react';
+import { CheckCircle, AlertCircle, TrendingUp, TrendingDown, Award, FileText, Download, Save } from 'lucide-react';
+import { createAssessmentReport, type AssessmentReportCreate } from '../services/api';
 import type { AssessmentEvaluationResponse } from '../services/api';
+import { useState } from 'react';
 
 type AssessmentReportData = AssessmentEvaluationResponse;
 
@@ -11,9 +13,15 @@ interface AssessmentReportModalProps {
   isOpen: boolean;
   onClose: () => void;
   report: AssessmentReportData | null;
+  jobDescription?: string;
+  onSave?: () => void;
 }
 
-export function AssessmentReportModal({ isOpen, onClose, report }: AssessmentReportModalProps) {
+export function AssessmentReportModal({ isOpen, onClose, report, jobDescription = '', onSave }: AssessmentReportModalProps) {
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+
   if (!report) {
     return null;
   }
@@ -44,6 +52,43 @@ export function AssessmentReportModal({ isOpen, onClose, report }: AssessmentRep
 
   const handlePrint = () => {
     window.print();
+  };
+
+  const handleSave = async () => {
+    if (!report) return;
+
+    setSaving(true);
+    setSaveError(null);
+
+    try {
+      const reportData: AssessmentReportCreate = {
+        candidate_name: report.candidate_name,
+        candidate_id: report.candidate_id,
+        job_title: report.job_title,
+        job_description: jobDescription,
+        average_score: report.average_score.toString(),
+        total_score: report.total_score.toString(),
+        hiring_recommendation: report.hiring_recommendation,
+        question_scores: report.question_scores.map(qs => ({
+          question: qs.question,
+          answer: '', // The answer is not available in the evaluation response
+          score: qs.score,
+          feedback: qs.feedback
+        })),
+        overall_assessment: report.overall_assessment,
+        strengths: report.strengths,
+        areas_for_improvement: report.areas_for_improvement,
+        recommendations: report.recommendations
+      };
+
+      await createAssessmentReport(reportData);
+      setSaved(true);
+      onSave?.(); // Call the optional callback
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : 'Failed to save assessment report');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const averagePercentage = (report.average_score / 10) * 100;
@@ -206,6 +251,18 @@ export function AssessmentReportModal({ isOpen, onClose, report }: AssessmentRep
               ))}
             </div>
           </div>
+
+          {/* Questions and Answers Text */}
+          {report.questions_and_answers && (
+            <div className="bg-card border border-border rounded-lg p-6">
+              <h3 className="text-lg font-semibold text-foreground mb-4">Questions and Answers</h3>
+              <div className="bg-background/60 rounded-lg p-4">
+                <pre className="whitespace-pre-wrap text-sm text-foreground font-mono leading-relaxed">
+                  {report.questions_and_answers}
+                </pre>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Footer Actions */}
@@ -218,9 +275,24 @@ export function AssessmentReportModal({ isOpen, onClose, report }: AssessmentRep
               <Download className="w-4 h-4" />
               Print Report
             </Button>
+            <Button 
+              onClick={handleSave} 
+              disabled={saving || saved}
+              className="gap-2"
+            >
+              <Save className="w-4 h-4" />
+              {saving ? 'Saving...' : saved ? 'Saved!' : 'Save Report'}
+            </Button>
             <Button onClick={onClose}>Close</Button>
           </div>
         </div>
+
+        {/* Save Error */}
+        {saveError && (
+          <div className="mt-4 p-3 bg-red-100 border border-red-400 text-red-700 rounded">
+            {saveError}
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );

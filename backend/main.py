@@ -4,7 +4,9 @@ from fastapi.responses import RedirectResponse, FileResponse
 from starlette.middleware.sessions import SessionMiddleware
 from contextlib import asynccontextmanager
 from sqlalchemy.orm import Session
+from typing import List
 import os
+import json
 from dotenv import load_dotenv
 import httpx
 import uuid
@@ -40,6 +42,7 @@ from assessment import evaluate_assessment
 from rag_chat import chat_with_profiles
 from mock_data import initialize_vector_store
 from database import get_db
+from db_models import User
 from auth import (
     create_access_token, 
     get_current_user, 
@@ -47,6 +50,7 @@ from auth import (
     get_user_by_email,
     FRONTEND_URL
 )
+from auth_utils import get_current_active_user
 from pdf_processor import extract_text_from_pdf, create_pdf_from_text, validate_pdf
 from url_scraper import scrape_profile_smart, validate_url
 from resume_parser import (
@@ -150,10 +154,12 @@ app.add_middleware(
 from auth_routes import router as auth_router
 from admin_routes import router as admin_router
 from job_description_routes import router as job_description_router
+from assessment_report_routes import router as assessment_report_router
 
 app.include_router(auth_router)
 app.include_router(admin_router)
 app.include_router(job_description_router)
+app.include_router(assessment_report_router)
 
 # ============= Authentication Endpoints (OAuth) =============
 
@@ -697,6 +703,107 @@ async def upload_candidate(candidate: CandidateUpload, db: Session = Depends(get
         raise HTTPException(status_code=500, detail=f"Error uploading candidate: {str(e)}")
 
 
+@app.post("/api/candidates/bulk-upload")
+async def bulk_upload_candidates(
+    files: List[UploadFile] = File(...),
+    db: Session = Depends(get_db)
+):
+    """Bulk upload multiple candidate documents"""
+    import time
+    from datetime import datetime
+    from vector_store import store_candidate_embeddings
+    from embeddings import generate_embedding
+    
+    try:
+        results = []
+        
+        for file in files:
+            try:
+                # Validate file type
+                if not file.filename:
+                    results.append({
+                        "file": "unknown",
+                        "success": False,
+                        "error": "No filename provided"
+                    })
+                    continue
+                
+                file_extension = file.filename.lower().split('.')[-1]
+                if file_extension not in ['pdf', 'doc', 'docx']:
+                    results.append({
+                        "file": file.filename,
+                        "success": False,
+                        "error": f"Unsupported file type: {file_extension}"
+                    })
+                    continue
+                
+                # Generate unique candidate ID
+                candidate_id = f"candidate_{int(time.time() * 1000)}_{file.filename}"
+                
+                # Save file to uploads directory
+                upload_dir = "uploads/resumes"
+                os.makedirs(upload_dir, exist_ok=True)
+                file_path = os.path.join(upload_dir, f"{candidate_id}.{file_extension}")
+                
+                with open(file_path, "wb") as buffer:
+                    content = await file.read()
+                    buffer.write(content)
+                
+                # TODO: Implement document parsing and AI extraction
+                # For now, create mock extracted data
+                mock_candidate_data = {
+                    "name": file.filename.replace(f'.{file_extension}', ''),
+                    "skills": ["Python", "JavaScript", "React", "Node.js", "SQL"],
+                    "experience": "3-5 years",
+                    "education": "Bachelor's in Computer Science",
+                    "projects": ["E-commerce platform", "Mobile app development", "Data analysis tool"]
+                }
+                
+                # Generate embedding for the candidate profile
+                profile_text = f"{mock_candidate_data['name']} - {', '.join(mock_candidate_data['skills'])} - {mock_candidate_data['experience']} - {mock_candidate_data['education']}"
+                embedding = generate_embedding(profile_text)
+                
+                # Store in vector database
+                store_candidate_embeddings(
+                    candidate_id=candidate_id,
+                    embedding=embedding,
+                    metadata={
+                        "name": mock_candidate_data["name"],
+                        "skills": mock_candidate_data["skills"],
+                        "experience": mock_candidate_data["experience"],
+                        "education": mock_candidate_data["education"],
+                        "projects": mock_candidate_data["projects"],
+                        "resume_file": f"{candidate_id}.{file_extension}",
+                        "upload_type": "bulk_upload",
+                        "upload_date": datetime.now().isoformat()
+                    }
+                )
+                
+                results.append({
+                    "file": file.filename,
+                    "success": True,
+                    "candidate_id": candidate_id,
+                    "candidate": mock_candidate_data
+                })
+                
+            except Exception as e:
+                results.append({
+                    "file": file.filename,
+                    "success": False,
+                    "error": str(e)
+                })
+        
+        return {
+            "message": f"Bulk upload completed. {len([r for r in results if r['success']])} of {len(files)} files processed successfully.",
+            "results": results,
+            "total_processed": len(results),
+            "successful": len([r for r in results if r['success']]),
+            "failed": len([r for r in results if not r['success']])
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error in bulk upload: {str(e)}")
+
 @app.post("/api/candidates/upload-resume")
 async def upload_resume(
     file: UploadFile = File(...),
@@ -1106,7 +1213,8 @@ async def get_screening_questions(
 @app.post("/api/evaluate-assessment", response_model=AssessmentEvaluationResponse)
 async def evaluate_candidate_assessment(
     request: AssessmentEvaluationRequest,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_active_user)
 ):
     """
     Evaluate a candidate's assessment answers using LLM.
@@ -1153,6 +1261,46 @@ async def evaluate_candidate_assessment(
             recommendations=evaluation.get('recommendations', []),
             hiring_recommendation=evaluation.get('hiring_recommendation', 'Recommend with Reservations')
         )
+        
+        # Save assessment report to database
+        try:
+            from db_models import AssessmentReport
+            import json
+            
+            # Convert question_scores to JSON string
+            question_scores_json = json.dumps(evaluation.get('question_scores', []))
+            
+            # Convert lists to JSON strings
+            strengths_json = json.dumps(evaluation.get('strengths', []))
+            areas_json = json.dumps(evaluation.get('areas_for_improvement', []))
+            recommendations_json = json.dumps(evaluation.get('recommendations', []))
+            
+            # Create assessment report
+            assessment_report = AssessmentReport(
+                candidate_name=candidate.get('name', 'Unknown'),
+                candidate_id=request.candidate_id,
+                job_title=evaluation.get('job_title', 'Position'),
+                job_description=request.job_text,
+                average_score=str(evaluation.get('average_score', 0.0)),
+                total_score=str(evaluation.get('total_score', 0.0)),
+                hiring_recommendation=evaluation.get('hiring_recommendation', 'Recommend with Reservations'),
+                question_scores=question_scores_json,
+                overall_assessment=evaluation.get('overall_assessment', ''),
+                strengths=strengths_json,
+                areas_for_improvement=areas_json,
+                recommendations=recommendations_json,
+                created_by=current_user.id
+            )
+            
+            db.add(assessment_report)
+            db.commit()
+            db.refresh(assessment_report)
+            
+            print(f"✅ Assessment report saved to database with ID: {assessment_report.id}")
+            
+        except Exception as e:
+            print(f"⚠️ Failed to save assessment report to database: {str(e)}")
+            # Don't fail the request if database save fails
         
         # Log activity
         try:

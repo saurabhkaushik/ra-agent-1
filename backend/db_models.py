@@ -29,6 +29,7 @@ class User(Base):
     # Relationships
     activities = relationship("ActivityLog", back_populates="user", cascade="all, delete-orphan")
     job_descriptions = relationship("JobDescription", back_populates="user", cascade="all, delete-orphan")
+    assessment_reports = relationship("AssessmentReport", back_populates="user", cascade="all, delete-orphan")
     
     def __repr__(self):
         return f"<User(id={self.id}, email='{self.email}', role='{self.role}')>"
@@ -78,4 +79,39 @@ class JobDescription(Base):
     
     def __repr__(self):
         return f"<JobDescription(id={self.id}, title='{self.title}', company='{self.company}')>"
+
+class AssessmentReport(Base):
+    """Assessment Report model for storing candidate assessment evaluations"""
+    __tablename__ = "assessment_reports"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    candidate_name = Column(String(255), nullable=False)
+    candidate_id = Column(String(100), nullable=True, index=True)  # Reference to candidate in vector store
+    job_title = Column(String(255), nullable=False)
+    job_description = Column(Text, nullable=False)
+    
+    # Assessment scores and evaluation
+    average_score = Column(String(10), nullable=False)  # e.g., "8.5"
+    total_score = Column(String(10), nullable=False)    # e.g., "42.5"
+    hiring_recommendation = Column(String(50), nullable=False)  # Strongly Recommend, Recommend, etc.
+    
+    # Detailed evaluation data (stored as JSON)
+    question_scores = Column(Text, nullable=False)  # JSON string of question scores
+    questions_and_answers = Column(Text, nullable=True)  # Plain text of questions and answers
+    overall_assessment = Column(Text, nullable=False)
+    strengths = Column(Text, nullable=True)  # JSON string of strengths array
+    areas_for_improvement = Column(Text, nullable=True)  # JSON string of improvement areas
+    recommendations = Column(Text, nullable=True)  # JSON string of recommendations
+    
+    # Metadata
+    created_by = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+    is_active = Column(Boolean, default=True, nullable=False)
+    
+    # Relationship to user
+    user = relationship("User", back_populates="assessment_reports")
+    
+    def __repr__(self):
+        return f"<AssessmentReport(id={self.id}, candidate='{self.candidate_name}', job='{self.job_title}')>"
 
