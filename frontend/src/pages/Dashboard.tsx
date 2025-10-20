@@ -9,9 +9,17 @@ import {
   GraduationCap,
   Award,
   Code,
-  Target
+  Target,
+  TrendingUp,
+  Clock,
+  MessageSquare,
+  CheckCircle,
+  Star,
+  Zap,
+  ArrowUpRight,
+  Eye,
+  Filter
 } from 'lucide-react';
-import { Button } from '../components/ui/button';
 import { useEffect, useState } from 'react';
 import { getDashboardStats, type DashboardStats } from '../services/api';
 
@@ -61,261 +69,456 @@ export function Dashboard() {
   }
 
   return (
-    <div className="p-8 space-y-8">
-      {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold text-foreground">Recruitment Analytics Dashboard</h1>
-        <p className="text-muted-foreground mt-2">
-          Track your recruitment process performance and candidate insights
-        </p>
-      </div>
-
-      {/* Quick Actions */}
-      <div className="bg-card border border-border rounded-lg p-6">
-        <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
-          <Briefcase className="h-5 w-5" />
-          Quick Actions
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Link to="/matching">
-            <Button className="w-full h-20 flex flex-col items-center justify-center gap-2">
-              <Briefcase className="h-6 w-6" />
-              <span>Find Matches</span>
-            </Button>
-          </Link>
-          <Link to="/upload">
-            <Button variant="outline" className="w-full h-20 flex flex-col items-center justify-center gap-2">
-              <Upload className="h-6 w-6" />
-              <span>Add Candidate</span>
-            </Button>
-          </Link>
-          <Link to="/screening">
-            <Button variant="outline" className="w-full h-20 flex flex-col items-center justify-center gap-2">
-              <Target className="h-6 w-6" />
-              <span>Screen Candidates</span>
-            </Button>
-          </Link>
-          <Link to="/chat">
-            <Button variant="outline" className="w-full h-20 flex flex-col items-center justify-center gap-2">
-              <Activity className="h-6 w-6" />
-              <span>Chat with Profiles</span>
-            </Button>
-          </Link>
-        </div>
-      </div>
-
-      {/* Process Analytics */}
-      <div className="bg-card border border-border rounded-lg p-6">
-        <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
-          <BarChart3 className="h-5 w-5" />
-          Process Analytics
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <div className="text-center p-4 bg-accent rounded-lg">
-            <div className="text-3xl font-bold text-primary mb-2">0</div>
-            <div className="text-sm text-muted-foreground">Jobs Matched</div>
-            <div className="text-xs text-muted-foreground mt-1">Total job-candidate matches</div>
-          </div>
-          <div className="text-center p-4 bg-accent rounded-lg">
-            <div className="text-3xl font-bold text-primary mb-2">0</div>
-            <div className="text-sm text-muted-foreground">Screening Done</div>
-            <div className="text-xs text-muted-foreground mt-1">Candidates screened</div>
-          </div>
-          <div className="text-center p-4 bg-accent rounded-lg">
-            <div className="text-3xl font-bold text-primary mb-2">0</div>
-            <div className="text-sm text-muted-foreground">Assessments Done</div>
-            <div className="text-xs text-muted-foreground mt-1">Voice assessments completed</div>
-          </div>
-          <div className="text-center p-4 bg-accent rounded-lg">
-            <div className="text-3xl font-bold text-primary mb-2">0</div>
-            <div className="text-sm text-muted-foreground">Successful Selections</div>
-            <div className="text-xs text-muted-foreground mt-1">Candidates hired</div>
-          </div>
-        </div>
-      </div>
-
-      {/* Candidates Analytics */}
-      <div className="bg-card border border-border rounded-lg p-6">
-        <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
-          <Users className="h-5 w-5" />
-          Candidates Analytics
-        </h2>
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {/* Total Candidates & Skills */}
-          <div className="space-y-4">
-            <div className="flex items-center justify-between p-4 bg-accent rounded-lg">
+    <div className="min-h-screen bg-background">
+      <div className="p-6 space-y-8">
+        {/* Enhanced Header */}
+        <div className="relative">
+          <div className="absolute inset-0 bg-gradient-to-r from-primary/10 to-primary/5 rounded-lg"></div>
+          <div className="relative bg-card border border-border rounded-lg p-8">
+            <div className="flex items-center justify-between">
               <div>
-                <div className="text-2xl font-bold text-primary">{stats.candidate_analytics.total_candidates}</div>
-                <div className="text-sm text-muted-foreground">Total Candidates</div>
+                <h1 className="text-4xl font-bold text-foreground">
+                  Recruitment Analytics Dashboard
+                </h1>
+                <p className="text-muted-foreground mt-3 text-lg">
+                  Track your recruitment process performance and candidate insights
+                </p>
+                <div className="flex items-center gap-4 mt-4">
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Clock className="h-4 w-4" />
+                    <span>Last updated: {new Date().toLocaleTimeString()}</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-sm text-green-500">
+                    <CheckCircle className="h-4 w-4" />
+                    <span>System Online</span>
+                  </div>
+                </div>
               </div>
-              <Users className="h-8 w-8 text-primary" />
+              <div className="hidden lg:block">
+                <div className="w-32 h-32 bg-primary rounded-lg flex items-center justify-center">
+                  <BarChart3 className="h-16 w-16 text-primary-foreground" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Enhanced Quick Actions */}
+        <div className="bg-card border border-border rounded-lg p-8">
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="text-2xl font-bold text-foreground flex items-center gap-3">
+              <div className="p-2 bg-primary rounded-lg">
+                <Zap className="h-6 w-6 text-primary-foreground" />
+              </div>
+              Quick Actions
+            </h2>
+            <div className="text-sm text-muted-foreground">
+              Streamline your workflow
+            </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <Link to="/matching" className="group">
+              <div className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg p-6 transition-all duration-300 transform hover:scale-105">
+                <div className="flex items-center justify-between mb-4">
+                  <Briefcase className="h-8 w-8" />
+                  <ArrowUpRight className="h-5 w-5 opacity-70 group-hover:opacity-100 transition-opacity" />
+                </div>
+                <h3 className="text-lg font-semibold mb-2">Find Matches</h3>
+                <p className="text-primary-foreground/80 text-sm">Match candidates to jobs</p>
+              </div>
+            </Link>
+            <Link to="/upload" className="group">
+              <div className="bg-secondary hover:bg-secondary/90 text-secondary-foreground rounded-lg p-6 transition-all duration-300 transform hover:scale-105">
+                <div className="flex items-center justify-between mb-4">
+                  <Upload className="h-8 w-8" />
+                  <ArrowUpRight className="h-5 w-5 opacity-70 group-hover:opacity-100 transition-opacity" />
+                </div>
+                <h3 className="text-lg font-semibold mb-2">Add Candidate</h3>
+                <p className="text-secondary-foreground/80 text-sm">Upload new profiles</p>
+              </div>
+            </Link>
+            <Link to="/screening" className="group">
+              <div className="bg-accent hover:bg-accent/90 text-accent-foreground rounded-lg p-6 transition-all duration-300 transform hover:scale-105">
+                <div className="flex items-center justify-between mb-4">
+                  <Target className="h-8 w-8" />
+                  <ArrowUpRight className="h-5 w-5 opacity-70 group-hover:opacity-100 transition-opacity" />
+                </div>
+                <h3 className="text-lg font-semibold mb-2">Screen Candidates</h3>
+                <p className="text-accent-foreground/80 text-sm">Evaluate candidates</p>
+              </div>
+            </Link>
+            <Link to="/chat" className="group">
+              <div className="bg-muted hover:bg-muted/90 text-muted-foreground rounded-lg p-6 transition-all duration-300 transform hover:scale-105">
+                <div className="flex items-center justify-between mb-4">
+                  <MessageSquare className="h-8 w-8" />
+                  <ArrowUpRight className="h-5 w-5 opacity-70 group-hover:opacity-100 transition-opacity" />
+                </div>
+                <h3 className="text-lg font-semibold mb-2">Chat with Profiles</h3>
+                <p className="text-muted-foreground/80 text-sm">AI-powered conversations</p>
+              </div>
+            </Link>
+          </div>
+        </div>
+
+        {/* Enhanced Process Analytics */}
+        <div className="bg-card border border-border rounded-lg p-8">
+          <div className="flex items-center justify-between mb-8">
+            <h2 className="text-2xl font-bold text-foreground flex items-center gap-3">
+              <div className="p-2 bg-primary rounded-lg">
+                <TrendingUp className="h-6 w-6 text-primary-foreground" />
+              </div>
+              Process Analytics
+            </h2>
+            <div className="text-sm text-muted-foreground">
+              Recruitment pipeline overview
+            </div>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="group bg-secondary border border-border rounded-lg p-6 hover:bg-accent transition-all duration-300">
+              <div className="flex items-center justify-between mb-4">
+                <div className="p-3 bg-primary rounded-lg">
+                  <Briefcase className="h-6 w-6 text-primary-foreground" />
+                </div>
+                <div className="text-right">
+                  <div className="text-3xl font-bold text-foreground">0</div>
+                  <div className="text-xs text-muted-foreground">+0% this month</div>
+                </div>
+              </div>
+              <h3 className="text-lg font-semibold text-foreground mb-1">Jobs Matched</h3>
+              <p className="text-sm text-muted-foreground">Total job-candidate matches</p>
             </div>
             
-            <div className="flex items-center justify-between p-4 bg-accent rounded-lg">
-              <div>
-                <div className="text-2xl font-bold text-primary">{stats.candidate_analytics.avg_skills_per_candidate.toFixed(1)}</div>
-                <div className="text-sm text-muted-foreground">Avg Skills per Candidate</div>
+            <div className="group bg-secondary border border-border rounded-lg p-6 hover:bg-accent transition-all duration-300">
+              <div className="flex items-center justify-between mb-4">
+                <div className="p-3 bg-primary rounded-lg">
+                  <Target className="h-6 w-6 text-primary-foreground" />
+                </div>
+                <div className="text-right">
+                  <div className="text-3xl font-bold text-foreground">0</div>
+                  <div className="text-xs text-muted-foreground">+0% this month</div>
+                </div>
               </div>
-              <Target className="h-8 w-8 text-primary" />
+              <h3 className="text-lg font-semibold text-foreground mb-1">Screening Done</h3>
+              <p className="text-sm text-muted-foreground">Candidates screened</p>
+            </div>
+            
+            <div className="group bg-secondary border border-border rounded-lg p-6 hover:bg-accent transition-all duration-300">
+              <div className="flex items-center justify-between mb-4">
+                <div className="p-3 bg-primary rounded-lg">
+                  <Award className="h-6 w-6 text-primary-foreground" />
+                </div>
+                <div className="text-right">
+                  <div className="text-3xl font-bold text-foreground">0</div>
+                  <div className="text-xs text-muted-foreground">+0% this month</div>
+                </div>
+              </div>
+              <h3 className="text-lg font-semibold text-foreground mb-1">Assessments Done</h3>
+              <p className="text-sm text-muted-foreground">Voice assessments completed</p>
+            </div>
+            
+            <div className="group bg-secondary border border-border rounded-lg p-6 hover:bg-accent transition-all duration-300">
+              <div className="flex items-center justify-between mb-4">
+                <div className="p-3 bg-primary rounded-lg">
+                  <Star className="h-6 w-6 text-primary-foreground" />
+                </div>
+                <div className="text-right">
+                  <div className="text-3xl font-bold text-foreground">0</div>
+                  <div className="text-xs text-muted-foreground">+0% this month</div>
+                </div>
+              </div>
+              <h3 className="text-lg font-semibold text-foreground mb-1">Successful Selections</h3>
+              <p className="text-sm text-muted-foreground">Candidates hired</p>
             </div>
           </div>
+        </div>
 
-          {/* Top Skills */}
-          <div>
-            <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-              <Code className="h-5 w-5" />
-              Top Skills
-            </h3>
-            <div className="space-y-2">
-              {Object.entries(stats.candidate_analytics.top_skills).slice(0, 6).map(([skill, count]) => (
-                <div key={skill} className="flex items-center justify-between">
-                  <span className="text-sm">{skill}</span>
-                  <div className="flex items-center gap-2">
-                    <div className="w-20 bg-accent rounded-full h-2">
+        {/* Enhanced Candidates Analytics */}
+        <div className="bg-card border border-border rounded-lg p-8">
+          <div className="flex items-center justify-between mb-8">
+            <h2 className="text-2xl font-bold text-foreground flex items-center gap-3">
+              <div className="p-2 bg-primary rounded-lg">
+                <Users className="h-6 w-6 text-primary-foreground" />
+              </div>
+              Candidates Analytics
+            </h2>
+            <div className="text-sm text-muted-foreground">
+              Talent pool insights
+            </div>
+          </div>
+          
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            {/* Key Metrics */}
+            <div className="space-y-6">
+              <div className="bg-secondary border border-border rounded-lg p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="p-3 bg-primary rounded-lg">
+                    <Users className="h-6 w-6 text-primary-foreground" />
+                  </div>
+                  <div className="text-right">
+                    <div className="text-3xl font-bold text-foreground">{stats.candidate_analytics.total_candidates}</div>
+                    <div className="text-xs text-muted-foreground">Total candidates</div>
+                  </div>
+                </div>
+                <h3 className="text-lg font-semibold text-foreground mb-1">Total Candidates</h3>
+                <p className="text-sm text-muted-foreground">Active talent pool</p>
+              </div>
+              
+              <div className="bg-secondary border border-border rounded-lg p-6">
+                <div className="flex items-center justify-between mb-4">
+                  <div className="p-3 bg-primary rounded-lg">
+                    <Target className="h-6 w-6 text-primary-foreground" />
+                  </div>
+                  <div className="text-right">
+                    <div className="text-3xl font-bold text-foreground">{stats.candidate_analytics.avg_skills_per_candidate.toFixed(1)}</div>
+                    <div className="text-xs text-muted-foreground">Skills per candidate</div>
+                  </div>
+                </div>
+                <h3 className="text-lg font-semibold text-foreground mb-1">Avg Skills per Candidate</h3>
+                <p className="text-sm text-muted-foreground">Skill diversity metric</p>
+              </div>
+            </div>
+
+            {/* Top Skills Chart */}
+            <div className="bg-secondary border border-border rounded-lg p-6">
+              <h3 className="text-lg font-semibold text-foreground mb-6 flex items-center gap-2">
+                <div className="p-2 bg-primary rounded-lg">
+                  <Code className="h-5 w-5 text-primary-foreground" />
+                </div>
+                Top Skills
+              </h3>
+              <div className="space-y-4">
+                {Object.entries(stats.candidate_analytics.top_skills).slice(0, 6).map(([skill, count]) => (
+                  <div key={skill} className="group">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm font-medium text-foreground">{skill}</span>
+                      <span className="text-sm font-bold text-foreground">{count}</span>
+                    </div>
+                    <div className="w-full bg-muted rounded-full h-2">
                       <div 
-                        className="bg-primary h-2 rounded-full" 
+                        className="bg-primary h-2 rounded-full transition-all duration-500" 
                         style={{ width: `${(count / Math.max(...Object.values(stats.candidate_analytics.top_skills))) * 100}%` }}
                       ></div>
                     </div>
-                    <span className="text-xs text-muted-foreground w-8">{count}</span>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Experience & Education Distribution */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
-          <div>
-            <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-              <Award className="h-5 w-5" />
-              Experience Levels
-            </h3>
-            <div className="space-y-3">
-              {Object.entries(stats.candidate_analytics.experience_distribution).map(([level, count]) => (
-                <div key={level} className="flex items-center justify-between">
-                  <span className="text-sm capitalize">{level}</span>
-                  <div className="flex items-center gap-2">
-                    <div className="w-16 bg-accent rounded-full h-2">
+          {/* Experience & Education Distribution */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-8">
+            <div className="bg-secondary border border-border rounded-lg p-6">
+              <h3 className="text-lg font-semibold mb-6 flex items-center gap-2 text-foreground">
+                <div className="p-2 bg-primary rounded-lg">
+                  <Award className="h-5 w-5 text-primary-foreground" />
+                </div>
+                Experience Levels
+              </h3>
+              <div className="space-y-4">
+                {Object.entries(stats.candidate_analytics.experience_distribution).map(([level, count]) => (
+                  <div key={level} className="group">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm font-medium text-foreground capitalize">{level}</span>
+                      <span className="text-sm font-bold text-foreground">{count}</span>
+                    </div>
+                    <div className="w-full bg-muted rounded-full h-2">
                       <div 
-                        className="bg-primary h-2 rounded-full" 
+                        className="bg-primary h-2 rounded-full transition-all duration-500" 
                         style={{ width: `${(count / stats.candidate_analytics.total_candidates) * 100}%` }}
                       ></div>
                     </div>
-                    <span className="text-xs text-muted-foreground w-8">{count}</span>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
 
-          <div>
-            <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-              <GraduationCap className="h-5 w-5" />
-              Education Levels
-            </h3>
-            <div className="space-y-3">
-              {Object.entries(stats.candidate_analytics.education_levels).map(([level, count]) => (
-                <div key={level} className="flex items-center justify-between">
-                  <span className="text-sm capitalize">{level}</span>
-                  <div className="flex items-center gap-2">
-                    <div className="w-16 bg-accent rounded-full h-2">
+            <div className="bg-secondary border border-border rounded-lg p-6">
+              <h3 className="text-lg font-semibold mb-6 flex items-center gap-2 text-foreground">
+                <div className="p-2 bg-primary rounded-lg">
+                  <GraduationCap className="h-5 w-5 text-primary-foreground" />
+                </div>
+                Education Levels
+              </h3>
+              <div className="space-y-4">
+                {Object.entries(stats.candidate_analytics.education_levels).map(([level, count]) => (
+                  <div key={level} className="group">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm font-medium text-foreground capitalize">{level}</span>
+                      <span className="text-sm font-bold text-foreground">{count}</span>
+                    </div>
+                    <div className="w-full bg-muted rounded-full h-2">
                       <div 
-                        className="bg-primary h-2 rounded-full" 
+                        className="bg-primary h-2 rounded-full transition-all duration-500" 
                         style={{ width: `${(count / stats.candidate_analytics.total_candidates) * 100}%` }}
                       ></div>
                     </div>
-                    <span className="text-xs text-muted-foreground w-8">{count}</span>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      {/* Activities Analytics */}
-      <div className="bg-card border border-border rounded-lg p-6">
-        <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
-          <Activity className="h-5 w-5" />
-          Activities Analytics
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-          <div className="text-center p-4 bg-accent rounded-lg">
-            <div className="text-3xl font-bold text-primary mb-2">{stats.activity_analytics.total_activities}</div>
-            <div className="text-sm text-muted-foreground">Total Activities</div>
-            <div className="text-xs text-muted-foreground mt-1">All time</div>
+        {/* Enhanced Activities Analytics */}
+        <div className="bg-card border border-border rounded-lg p-8">
+          <div className="flex items-center justify-between mb-8">
+            <h2 className="text-2xl font-bold text-foreground flex items-center gap-3">
+              <div className="p-2 bg-primary rounded-lg">
+                <Activity className="h-6 w-6 text-primary-foreground" />
+              </div>
+              Activities Analytics
+            </h2>
+            <div className="text-sm text-muted-foreground">
+              System activity overview
+            </div>
           </div>
-          <div className="text-center p-4 bg-accent rounded-lg">
-            <div className="text-3xl font-bold text-primary mb-2">{stats.activity_analytics.recent_activities_30d}</div>
-            <div className="text-sm text-muted-foreground">Last 30 Days</div>
-            <div className="text-xs text-muted-foreground mt-1">Recent activity</div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div className="bg-secondary border border-border rounded-lg p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="p-3 bg-primary rounded-lg">
+                  <Activity className="h-6 w-6 text-primary-foreground" />
+                </div>
+                <div className="text-right">
+                  <div className="text-3xl font-bold text-foreground">{stats.activity_analytics.total_activities}</div>
+                  <div className="text-xs text-muted-foreground">All time</div>
+                </div>
+              </div>
+              <h3 className="text-lg font-semibold text-foreground mb-1">Total Activities</h3>
+              <p className="text-sm text-muted-foreground">System interactions</p>
+            </div>
+            
+            <div className="bg-secondary border border-border rounded-lg p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="p-3 bg-primary rounded-lg">
+                  <Clock className="h-6 w-6 text-primary-foreground" />
+                </div>
+                <div className="text-right">
+                  <div className="text-3xl font-bold text-foreground">{stats.activity_analytics.recent_activities_30d}</div>
+                  <div className="text-xs text-muted-foreground">Last 30 days</div>
+                </div>
+              </div>
+              <h3 className="text-lg font-semibold text-foreground mb-1">Last 30 Days</h3>
+              <p className="text-sm text-muted-foreground">Recent activity</p>
+            </div>
+            
+            <div className="bg-secondary border border-border rounded-lg p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="p-3 bg-primary rounded-lg">
+                  <TrendingUp className="h-6 w-6 text-primary-foreground" />
+                </div>
+                <div className="text-right">
+                  <div className="text-3xl font-bold text-foreground">{stats.activity_analytics.recent_activities_7d}</div>
+                  <div className="text-xs text-muted-foreground">This week</div>
+                </div>
+              </div>
+              <h3 className="text-lg font-semibold text-foreground mb-1">Last 7 Days</h3>
+              <p className="text-sm text-muted-foreground">Weekly activity</p>
+            </div>
           </div>
-          <div className="text-center p-4 bg-accent rounded-lg">
-            <div className="text-3xl font-bold text-primary mb-2">{stats.activity_analytics.recent_activities_7d}</div>
-            <div className="text-sm text-muted-foreground">Last 7 Days</div>
-            <div className="text-xs text-muted-foreground mt-1">This week</div>
-          </div>
+          
+          {Object.keys(stats.activity_analytics.activity_by_type).length > 0 && (
+            <div className="bg-secondary border border-border rounded-lg p-6">
+              <h4 className="text-lg font-semibold mb-6 flex items-center gap-2 text-foreground">
+                <div className="p-2 bg-primary rounded-lg">
+                  <Filter className="h-5 w-5 text-primary-foreground" />
+                </div>
+                Activity by Type
+              </h4>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {Object.entries(stats.activity_analytics.activity_by_type).map(([action, count]) => (
+                  <div key={action} className="bg-card border border-border rounded-lg p-4 text-center hover:bg-accent transition-all duration-300">
+                    <div className="text-2xl font-bold text-foreground mb-1">{count}</div>
+                    <div className="text-xs text-muted-foreground capitalize">{action.replace('_', ' ')}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
-        
-        {Object.keys(stats.activity_analytics.activity_by_type).length > 0 && (
-          <div>
-            <h4 className="text-sm font-medium mb-3">Activity by Type</h4>
+
+        {/* Enhanced Chat Queries Analytics */}
+        <div className="bg-card border border-border rounded-lg p-8">
+          <div className="flex items-center justify-between mb-8">
+            <h2 className="text-2xl font-bold text-foreground flex items-center gap-3">
+              <div className="p-2 bg-primary rounded-lg">
+                <MessageSquare className="h-6 w-6 text-primary-foreground" />
+              </div>
+              Chat Queries Analytics
+            </h2>
+            <div className="text-sm text-muted-foreground">
+              AI conversation insights
+            </div>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div className="bg-secondary border border-border rounded-lg p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="p-3 bg-primary rounded-lg">
+                  <MessageSquare className="h-6 w-6 text-primary-foreground" />
+                </div>
+                <div className="text-right">
+                  <div className="text-3xl font-bold text-foreground">{stats.chat_analytics.total_chat_queries}</div>
+                  <div className="text-xs text-muted-foreground">All time</div>
+                </div>
+              </div>
+              <h3 className="text-lg font-semibold text-foreground mb-1">Total Chat Queries</h3>
+              <p className="text-sm text-muted-foreground">AI conversations</p>
+            </div>
+            
+            <div className="bg-secondary border border-border rounded-lg p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="p-3 bg-primary rounded-lg">
+                  <Clock className="h-6 w-6 text-primary-foreground" />
+                </div>
+                <div className="text-right">
+                  <div className="text-3xl font-bold text-foreground">{stats.chat_analytics.queries_today}</div>
+                  <div className="text-xs text-muted-foreground">Today</div>
+                </div>
+              </div>
+              <h3 className="text-lg font-semibold text-foreground mb-1">Queries Today</h3>
+              <p className="text-sm text-muted-foreground">Daily activity</p>
+            </div>
+            
+            <div className="bg-secondary border border-border rounded-lg p-6">
+              <div className="flex items-center justify-between mb-4">
+                <div className="p-3 bg-primary rounded-lg">
+                  <Zap className="h-6 w-6 text-primary-foreground" />
+                </div>
+                <div className="text-right">
+                  <div className="text-3xl font-bold text-foreground">{stats.chat_analytics.avg_response_time}s</div>
+                  <div className="text-xs text-muted-foreground">Avg response</div>
+                </div>
+              </div>
+              <h3 className="text-lg font-semibold text-foreground mb-1">Avg Response Time</h3>
+              <p className="text-sm text-muted-foreground">AI performance</p>
+            </div>
+          </div>
+          
+          <div className="bg-secondary border border-border rounded-lg p-6">
+            <h4 className="text-lg font-semibold mb-6 flex items-center gap-2 text-foreground">
+              <div className="p-2 bg-primary rounded-lg">
+                <Eye className="h-5 w-5 text-primary-foreground" />
+              </div>
+              Popular Query Types
+            </h4>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {Object.entries(stats.activity_analytics.activity_by_type).map(([action, count]) => (
-                <div key={action} className="text-center p-3 bg-accent rounded-lg">
-                  <div className="text-lg font-bold">{count}</div>
-                  <div className="text-xs text-muted-foreground capitalize">{action.replace('_', ' ')}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Chat Queries Analytics */}
-      <div className="bg-card border border-border rounded-lg p-6">
-        <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
-          <Activity className="h-5 w-5" />
-          Chat Queries Analytics
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="text-center p-4 bg-accent rounded-lg">
-            <div className="text-3xl font-bold text-primary mb-2">{stats.chat_analytics.total_chat_queries}</div>
-            <div className="text-sm text-muted-foreground">Total Chat Queries</div>
-            <div className="text-xs text-muted-foreground mt-1">All time queries</div>
-          </div>
-          <div className="text-center p-4 bg-accent rounded-lg">
-            <div className="text-3xl font-bold text-primary mb-2">{stats.chat_analytics.queries_today}</div>
-            <div className="text-sm text-muted-foreground">Queries Today</div>
-            <div className="text-xs text-muted-foreground mt-1">Today's chat activity</div>
-          </div>
-          <div className="text-center p-4 bg-accent rounded-lg">
-            <div className="text-3xl font-bold text-primary mb-2">{stats.chat_analytics.avg_response_time}s</div>
-            <div className="text-sm text-muted-foreground">Avg Response Time</div>
-            <div className="text-xs text-muted-foreground mt-1">Seconds per query</div>
-          </div>
-        </div>
-        
-        <div className="mt-6">
-          <h4 className="text-sm font-medium mb-3">Popular Query Types</h4>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="text-center p-3 bg-accent rounded-lg">
-              <div className="text-lg font-bold">{stats.chat_analytics.popular_query_types.skill_searches}</div>
-              <div className="text-xs text-muted-foreground">Skill Searches</div>
-            </div>
-            <div className="text-center p-3 bg-accent rounded-lg">
-              <div className="text-lg font-bold">{stats.chat_analytics.popular_query_types.experience_searches}</div>
-              <div className="text-xs text-muted-foreground">Experience Queries</div>
-            </div>
-            <div className="text-center p-3 bg-accent rounded-lg">
-              <div className="text-lg font-bold">{stats.chat_analytics.popular_query_types.location_searches}</div>
-              <div className="text-xs text-muted-foreground">Location Searches</div>
-            </div>
-            <div className="text-center p-3 bg-accent rounded-lg">
-              <div className="text-lg font-bold">{stats.chat_analytics.popular_query_types.general_queries}</div>
-              <div className="text-xs text-muted-foreground">General Questions</div>
+              <div className="bg-card border border-border rounded-lg p-4 text-center hover:bg-accent transition-all duration-300">
+                <div className="text-2xl font-bold text-foreground mb-1">{stats.chat_analytics.popular_query_types.skill_searches}</div>
+                <div className="text-xs text-muted-foreground">Skill Searches</div>
+              </div>
+              <div className="bg-card border border-border rounded-lg p-4 text-center hover:bg-accent transition-all duration-300">
+                <div className="text-2xl font-bold text-foreground mb-1">{stats.chat_analytics.popular_query_types.experience_searches}</div>
+                <div className="text-xs text-muted-foreground">Experience Queries</div>
+              </div>
+              <div className="bg-card border border-border rounded-lg p-4 text-center hover:bg-accent transition-all duration-300">
+                <div className="text-2xl font-bold text-foreground mb-1">{stats.chat_analytics.popular_query_types.location_searches}</div>
+                <div className="text-xs text-muted-foreground">Location Searches</div>
+              </div>
+              <div className="bg-card border border-border rounded-lg p-4 text-center hover:bg-accent transition-all duration-300">
+                <div className="text-2xl font-bold text-foreground mb-1">{stats.chat_analytics.popular_query_types.general_queries}</div>
+                <div className="text-xs text-muted-foreground">General Questions</div>
+              </div>
             </div>
           </div>
         </div>

@@ -30,7 +30,7 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      localStorage.removeItem('token');
+      localStorage.removeItem('auth_token');
       window.location.href = '/login';
     }
     return Promise.reject(error);
@@ -100,6 +100,7 @@ export interface AssessmentEvaluationResponse {
   candidate_name: string;
   job_title: string;
   question_scores: QuestionScore[];
+  questions_and_answers?: string;
   average_score: number;
   total_score: number;
   overall_assessment: string;
@@ -430,6 +431,35 @@ export const uploadCandidate = async (candidate: CandidateUpload): Promise<{ mes
   }
 };
 
+export const bulkUploadCandidates = async (files: File[]): Promise<{
+  message: string;
+  results: Array<{ file: string; success: boolean; candidate?: any; error?: string }>;
+  total_processed: number;
+  successful: number;
+  failed: number;
+}> => {
+  try {
+    const formData = new FormData();
+    files.forEach(file => {
+      formData.append('files', file);
+    });
+
+    const response = await apiClient.post('/api/candidates/bulk-upload', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return response.data;
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      throw new Error(
+        error.response?.data?.detail || 'Failed to upload candidates. Please try again.'
+      );
+    }
+    throw new Error('An unexpected error occurred. Please try again.');
+  }
+};
+
 export const getScreeningQuestions = async (candidateId: string, jobText: string): Promise<ScreeningQuestionsResponse> => {
   try {
     const response = await apiClient.post<ScreeningQuestionsResponse>('/api/screening-questions', {
@@ -751,5 +781,203 @@ export const getDashboardStats = async (): Promise<DashboardStats> => {
       );
     }
     throw new Error('An unexpected error occurred. Please try again.');
+  }
+};
+
+// ============= Assessment Report Interfaces =============
+
+export interface QuestionScoreData {
+  question: string;
+  answer: string;
+  score: number;
+  feedback: string;
+}
+
+export interface AssessmentReport {
+  id: number;
+  candidate_name: string;
+  candidate_id?: string;
+  job_title: string;
+  job_description: string;
+  average_score: string;
+  total_score: string;
+  hiring_recommendation: string;
+  question_scores: QuestionScoreData[];
+  questions_and_answers?: string;
+  overall_assessment: string;
+  strengths?: string[];
+  areas_for_improvement?: string[];
+  recommendations?: string[];
+  created_by: number;
+  created_at: string;
+  updated_at: string;
+  is_active: boolean;
+}
+
+export interface AssessmentReportCreate {
+  candidate_name: string;
+  candidate_id?: string;
+  job_title: string;
+  job_description: string;
+  average_score: string;
+  total_score: string;
+  hiring_recommendation: string;
+  question_scores: QuestionScoreData[];
+  questions_and_answers?: string;
+  overall_assessment: string;
+  strengths?: string[];
+  areas_for_improvement?: string[];
+  recommendations?: string[];
+}
+
+export interface AssessmentReportUpdate {
+  candidate_name?: string;
+  candidate_id?: string;
+  job_title?: string;
+  job_description?: string;
+  average_score?: string;
+  total_score?: string;
+  hiring_recommendation?: string;
+  question_scores?: QuestionScoreData[];
+  overall_assessment?: string;
+  strengths?: string[];
+  areas_for_improvement?: string[];
+  recommendations?: string[];
+}
+
+export interface AssessmentReportListResponse {
+  reports: AssessmentReport[];
+  total: number;
+  page: number;
+  size: number;
+  total_pages: number;
+}
+
+export interface AssessmentReportSearchParams {
+  candidate_name?: string;
+  job_title?: string;
+  hiring_recommendation?: string;
+  min_score?: number;
+  max_score?: number;
+  page?: number;
+  size?: number;
+}
+
+export interface AssessmentStats {
+  total_reports: number;
+  recommendation_distribution: Record<string, number>;
+  average_scores_by_recommendation: Record<string, number>;
+}
+
+// ============= Assessment Report API Functions =============
+
+export const createAssessmentReport = async (reportData: AssessmentReportCreate): Promise<AssessmentReport> => {
+  try {
+    const response = await apiClient.post('/api/assessment-reports', reportData);
+    return response.data;
+  } catch (error: any) {
+    if (error.response?.status === 401) {
+      throw new Error('Authentication required. Please log in.');
+    }
+    throw new Error(
+      error.response?.data?.detail || 'Failed to create assessment report.'
+    );
+  }
+};
+
+export const getAssessmentReports = async (
+  params: AssessmentReportSearchParams = {}
+): Promise<AssessmentReportListResponse> => {
+  try {
+    const response = await apiClient.get('/api/assessment-reports', { params });
+    return response.data;
+  } catch (error: any) {
+    if (error.response?.status === 401) {
+      throw new Error('Authentication required. Please log in.');
+    }
+    throw new Error(
+      error.response?.data?.detail || 'Failed to fetch assessment reports.'
+    );
+  }
+};
+
+export const getAssessmentReport = async (reportId: number): Promise<AssessmentReport> => {
+  try {
+    const response = await apiClient.get(`/api/assessment-reports/${reportId}`);
+    return response.data;
+  } catch (error: any) {
+    if (error.response?.status === 401) {
+      throw new Error('Authentication required. Please log in.');
+    }
+    if (error.response?.status === 404) {
+      throw new Error('Assessment report not found.');
+    }
+    throw new Error(
+      error.response?.data?.detail || 'Failed to fetch assessment report.'
+    );
+  }
+};
+
+export const updateAssessmentReport = async (
+  reportId: number,
+  reportData: AssessmentReportUpdate
+): Promise<AssessmentReport> => {
+  try {
+    const response = await apiClient.put(`/api/assessment-reports/${reportId}`, reportData);
+    return response.data;
+  } catch (error: any) {
+    if (error.response?.status === 401) {
+      throw new Error('Authentication required. Please log in.');
+    }
+    if (error.response?.status === 404) {
+      throw new Error('Assessment report not found.');
+    }
+    throw new Error(
+      error.response?.data?.detail || 'Failed to update assessment report.'
+    );
+  }
+};
+
+export const deleteAssessmentReport = async (reportId: number): Promise<void> => {
+  try {
+    await apiClient.delete(`/api/assessment-reports/${reportId}`);
+  } catch (error: any) {
+    if (error.response?.status === 401) {
+      throw new Error('Authentication required. Please log in.');
+    }
+    if (error.response?.status === 404) {
+      throw new Error('Assessment report not found.');
+    }
+    throw new Error(
+      error.response?.data?.detail || 'Failed to delete assessment report.'
+    );
+  }
+};
+
+export const getReportsByCandidate = async (candidateId: string): Promise<AssessmentReport[]> => {
+  try {
+    const response = await apiClient.get(`/api/assessment-reports/candidate/${candidateId}`);
+    return response.data;
+  } catch (error: any) {
+    if (error.response?.status === 401) {
+      throw new Error('Authentication required. Please log in.');
+    }
+    throw new Error(
+      error.response?.data?.detail || 'Failed to fetch candidate reports.'
+    );
+  }
+};
+
+export const getAssessmentStats = async (): Promise<AssessmentStats> => {
+  try {
+    const response = await apiClient.get('/api/assessment-reports/stats/summary');
+    return response.data;
+  } catch (error: any) {
+    if (error.response?.status === 401) {
+      throw new Error('Authentication required. Please log in.');
+    }
+    throw new Error(
+      error.response?.data?.detail || 'Failed to fetch assessment statistics.'
+    );
   }
 };

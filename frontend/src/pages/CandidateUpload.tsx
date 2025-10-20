@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Button } from '../components/ui/button';
 import { Textarea } from '../components/ui/textarea';
-import { Upload, Loader2, CheckCircle, AlertCircle, FileText, Link as LinkIcon, User } from 'lucide-react';
-import { uploadCandidate } from '../services/api';
+import { Upload, Loader2, CheckCircle, AlertCircle, FileText, Link as LinkIcon, User, Files, X } from 'lucide-react';
+import { uploadCandidate, bulkUploadCandidates } from '../services/api';
 
-type UploadMode = 'manual' | 'pdf' | 'url';
+type UploadMode = 'manual' | 'pdf' | 'url' | 'bulk';
 
 export function CandidateUpload() {
   const [mode, setMode] = useState<UploadMode>('manual');
@@ -24,6 +24,12 @@ export function CandidateUpload() {
   const [error, setError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState('');
   const [parsedData, setParsedData] = useState<any>(null);
+  
+  // Bulk upload state
+  const [bulkFiles, setBulkFiles] = useState<File[]>([]);
+  const [bulkProgress, setBulkProgress] = useState<{ completed: number; total: number; current: string }>({ completed: 0, total: 0, current: '' });
+  const [bulkResults, setBulkResults] = useState<Array<{ file: string; success: boolean; candidate?: any; error?: string }>>([]);
+  const [bulkUploading, setBulkUploading] = useState(false);
 
   const handleManualSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -145,6 +151,67 @@ export function CandidateUpload() {
     }
   };
 
+  const handleBulkFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    const validFiles: File[] = [];
+    const invalidFiles: string[] = [];
+
+    files.forEach(file => {
+      const extension = file.name.toLowerCase().split('.').pop();
+      if (['pdf', 'doc', 'docx'].includes(extension || '')) {
+        validFiles.push(file);
+      } else {
+        invalidFiles.push(file.name);
+      }
+    });
+
+    if (invalidFiles.length > 0) {
+      setError(`Invalid file types: ${invalidFiles.join(', ')}. Only PDF, DOC, and DOCX files are allowed.`);
+    } else {
+      setError(null);
+    }
+
+    setBulkFiles(prev => [...prev, ...validFiles]);
+  };
+
+  const removeBulkFile = (index: number) => {
+    setBulkFiles(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const handleBulkUpload = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (bulkFiles.length === 0) {
+      setError('Please select at least one file');
+      return;
+    }
+
+    setBulkUploading(true);
+    setError(null);
+    setBulkResults([]);
+    setBulkProgress({ completed: 0, total: bulkFiles.length, current: 'Starting upload...' });
+
+    try {
+      const response = await bulkUploadCandidates(bulkFiles);
+      
+      setBulkResults(response.results);
+      setBulkProgress({ completed: bulkFiles.length, total: bulkFiles.length, current: 'Complete' });
+      setSuccess(true);
+      setSuccessMessage(response.message);
+      
+      // Clear files after successful upload
+      setBulkFiles([]);
+      
+      setTimeout(() => {
+        setSuccess(false);
+        setBulkResults([]);
+      }, 10000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to upload candidates');
+    } finally {
+      setBulkUploading(false);
+    }
+  };
+
   return (
     <div className="p-8 max-w-4xl mx-auto">
       {/* Header */}
@@ -189,6 +256,17 @@ export function CandidateUpload() {
         >
           <LinkIcon className="h-4 w-4" />
           Scrape Profile URL
+        </button>
+        <button
+          onClick={() => setMode('bulk')}
+          className={`px-4 py-3 font-medium transition-colors flex items-center gap-2 ${
+            mode === 'bulk'
+              ? 'border-b-2 border-primary text-primary'
+              : 'text-muted-foreground hover:text-foreground'
+          }`}
+        >
+          <Files className="h-4 w-4" />
+          Bulk Upload
         </button>
       </div>
 
@@ -477,6 +555,131 @@ export function CandidateUpload() {
         </form>
       )}
 
+      {/* Bulk Upload Form */}
+      {mode === 'bulk' && (
+        <form onSubmit={handleBulkUpload} className="space-y-6">
+          <div className="bg-card border border-border rounded-lg p-6 space-y-6">
+            <div>
+              <label className="block text-sm font-medium mb-2">
+                Upload Multiple Documents <span className="text-destructive">*</span>
+              </label>
+              <input
+                type="file"
+                multiple
+                accept=".pdf,.doc,.docx"
+                onChange={handleBulkFileChange}
+                className="w-full px-3 py-2 border border-input rounded-md bg-background file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-primary file:text-primary-foreground hover:file:bg-primary/90"
+                required
+              />
+              <p className="text-xs text-muted-foreground mt-1">
+                Select multiple PDF, DOC, or DOCX files. Each file will be processed to extract candidate profiles.
+              </p>
+            </div>
+
+            {/* Selected Files */}
+            {bulkFiles.length > 0 && (
+              <div>
+                <label className="block text-sm font-medium mb-2">
+                  Selected Files ({bulkFiles.length})
+                </label>
+                <div className="space-y-2 max-h-40 overflow-y-auto">
+                  {bulkFiles.map((file, index) => (
+                    <div key={index} className="flex items-center justify-between p-2 bg-muted rounded-md">
+                      <div className="flex items-center gap-2">
+                        <FileText className="h-4 w-4 text-muted-foreground" />
+                        <span className="text-sm">{file.name}</span>
+                        <span className="text-xs text-muted-foreground">
+                          ({(file.size / 1024).toFixed(1)} KB)
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => removeBulkFile(index)}
+                        className="text-destructive hover:text-destructive/80"
+                      >
+                        <X className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Progress Indicator */}
+            {bulkUploading && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-sm">
+                  <span>Processing files...</span>
+                  <span>{bulkProgress.completed} / {bulkProgress.total}</span>
+                </div>
+                <div className="w-full bg-muted rounded-full h-2">
+                  <div 
+                    className="bg-primary h-2 rounded-full transition-all duration-300"
+                    style={{ width: `${(bulkProgress.completed / bulkProgress.total) * 100}%` }}
+                  ></div>
+                </div>
+                {bulkProgress.current && (
+                  <p className="text-sm text-muted-foreground">
+                    Currently processing: {bulkProgress.current}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* Results */}
+            {bulkResults.length > 0 && (
+              <div className="space-y-4">
+                <h3 className="font-semibold text-lg">Upload Results</h3>
+                <div className="space-y-2 max-h-60 overflow-y-auto">
+                  {bulkResults.map((result, index) => (
+                    <div key={index} className={`p-3 rounded-md border ${
+                      result.success 
+                        ? 'bg-green-50 border-green-200 text-green-800' 
+                        : 'bg-red-50 border-red-200 text-red-800'
+                    }`}>
+                      <div className="flex items-center gap-2">
+                        {result.success ? (
+                          <CheckCircle className="h-4 w-4" />
+                        ) : (
+                          <AlertCircle className="h-4 w-4" />
+                        )}
+                        <span className="font-medium">{result.file}</span>
+                      </div>
+                      {result.success && result.candidate && (
+                        <div className="mt-2 text-sm">
+                          <p><strong>Name:</strong> {result.candidate.name}</p>
+                          <p><strong>Skills:</strong> {result.candidate.skills?.join(', ')}</p>
+                          <p><strong>Experience:</strong> {result.candidate.experience}</p>
+                        </div>
+                      )}
+                      {!result.success && result.error && (
+                        <p className="mt-1 text-sm">{result.error}</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="flex gap-4">
+            <Button type="submit" disabled={bulkUploading || bulkFiles.length === 0} className="flex-1">
+              {bulkUploading ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Processing {bulkProgress.completed}/{bulkProgress.total}...
+                </>
+              ) : (
+                <>
+                  <Files className="mr-2 h-4 w-4" />
+                  Upload {bulkFiles.length} Files
+                </>
+              )}
+            </Button>
+          </div>
+        </form>
+      )}
+
       {/* Info Box */}
       <div className="mt-8 p-4 bg-muted rounded-lg">
         <h3 className="font-semibold mb-2">How it works:</h3>
@@ -504,6 +707,16 @@ export function CandidateUpload() {
             <li>The content will be converted into a semantic embedding</li>
             <li>Works best with public LinkedIn and GitHub profiles</li>
             <li>Processing may take 10-15 seconds depending on the website</li>
+          </ul>
+        )}
+        {mode === 'bulk' && (
+          <ul className="text-sm text-muted-foreground space-y-1 list-disc list-inside">
+            <li>Upload multiple PDF, DOC, or DOCX files at once</li>
+            <li>Each file will be processed individually to extract candidate information</li>
+            <li>AI will extract skills, experience, education, and projects from each document</li>
+            <li>All extracted profiles will be saved to the vector database</li>
+            <li>Progress tracking shows real-time status of each file</li>
+            <li>Processing time depends on file size and complexity</li>
           </ul>
         )}
       </div>
