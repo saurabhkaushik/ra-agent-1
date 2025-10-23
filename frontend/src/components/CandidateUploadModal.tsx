@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { X, Loader2, CheckCircle, AlertCircle, FileText, Link as LinkIcon, User, Files } from 'lucide-react';
-import { uploadCandidate, bulkUploadCandidates } from '../services/api';
+import { uploadCandidate, bulkUploadCandidates, uploadResume, scrapeProfileUrl } from '../services/api';
 
 type UploadMode = 'manual' | 'pdf' | 'url' | 'bulk';
 
@@ -76,9 +76,18 @@ export const CandidateUploadModal: React.FC<CandidateUploadModalProps> = ({
     setSuccess(false);
 
     try {
-      // TODO: Implement PDF parsing
-      console.log('PDF upload functionality to be implemented');
-      setError('PDF upload functionality is not yet implemented');
+      const result = await uploadResume(pdfFile, 'Candidate from PDF');
+      setSuccess(true);
+      setSuccessMessage(`PDF uploaded successfully! AI extracted: ${result.parsed_data?.skills?.length || 0} skills, experience, education, and projects.`);
+      
+      setPdfFile(null);
+      // Reset file input
+      const fileInput = document.getElementById('pdf-upload-modal') as HTMLInputElement;
+      if (fileInput) fileInput.value = '';
+
+      setTimeout(() => {
+        setSuccess(false);
+      }, 10000);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to upload PDF');
     } finally {
@@ -98,9 +107,16 @@ export const CandidateUploadModal: React.FC<CandidateUploadModalProps> = ({
     setSuccess(false);
 
     try {
-      // TODO: Implement URL scraping
-      console.log('URL scraping functionality to be implemented');
-      setError('URL scraping functionality is not yet implemented');
+      const result = await scrapeProfileUrl(profileUrl, urlName || undefined);
+      setSuccess(true);
+      setSuccessMessage(`Profile scraped successfully from ${result.platform}! AI extracted: ${result.parsed_data?.skills?.length || 0} skills, experience, education, and projects.`);
+      
+      setProfileUrl('');
+      setUrlName('');
+
+      setTimeout(() => {
+        setSuccess(false);
+      }, 10000);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to scrape profile');
     } finally {
@@ -351,6 +367,7 @@ export const CandidateUploadModal: React.FC<CandidateUploadModalProps> = ({
                   Select PDF File *
                 </label>
                 <input
+                  id="pdf-upload-modal"
                   type="file"
                   accept=".pdf"
                   onChange={(e) => {

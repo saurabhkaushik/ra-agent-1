@@ -5,16 +5,21 @@ import { Badge } from './ui/badge';
 import { Progress } from './ui/progress';
 import { useMatchStore } from '../store/matchStore';
 import { Loader2, FileText, ClipboardList } from 'lucide-react';
-import { ScreeningQuestionsModal } from './ScreeningQuestionsModal';
+import { CandidateScreeningModal } from './CandidateScreeningModal';
 
 export function MatchResultsTable() {
   const { matches, loading, error, setSelectedCandidate, processingTime, jobText } = useMatchStore();
   const [screeningModalOpen, setScreeningModalOpen] = useState(false);
-  const [selectedScreeningCandidate, setSelectedScreeningCandidate] = useState<{ id: string; name: string } | null>(null);
+  const [selectedScreeningCandidate, setSelectedScreeningCandidate] = useState<any>(null);
 
-  const handleScreening = (candidateId: string, candidateName: string) => {
-    setSelectedScreeningCandidate({ id: candidateId, name: candidateName });
-    setScreeningModalOpen(true);
+  const handleScreening = (candidateId: string, _candidateName: string) => {
+    // Find the candidate data from matches
+    const candidate = matches.find(m => m.id === candidateId);
+    
+    if (candidate) {
+      setSelectedScreeningCandidate(candidate);
+      setScreeningModalOpen(true);
+    }
   };
 
   if (loading) {
@@ -138,19 +143,16 @@ export function MatchResultsTable() {
         </Table>
       </div>
 
-      {/* Screening Questions Modal */}
-      {selectedScreeningCandidate && (
-        <ScreeningQuestionsModal
-          isOpen={screeningModalOpen}
-          onClose={() => {
-            setScreeningModalOpen(false);
-            setSelectedScreeningCandidate(null);
-          }}
-          candidateId={selectedScreeningCandidate.id}
-          candidateName={selectedScreeningCandidate.name}
-          jobText={jobText}
-        />
-      )}
+      {/* Candidate Screening Modal */}
+      <CandidateScreeningModal
+        isOpen={screeningModalOpen}
+        onClose={() => {
+          setScreeningModalOpen(false);
+          setSelectedScreeningCandidate(null);
+        }}
+        candidate={selectedScreeningCandidate}
+        jobDescription={jobText}
+      />
     </div>
   );
 }

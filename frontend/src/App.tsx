@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { AuthProvider } from './contexts/AuthContext'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import { DashboardLayout } from './layouts/DashboardLayout'
+import Website from './pages/Website'
 import { Dashboard } from './pages/Dashboard'
 import { JobMatching } from './pages/JobMatching'
 import { CandidateUpload } from './pages/CandidateUpload'
@@ -24,13 +25,14 @@ function App() {
       <AuthProvider>
         <Routes>
           {/* Public routes */}
+          <Route path="/" element={<Website />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/auth/callback" element={<AuthCallback />} />
-          
-          {/* Protected routes */}
+
+          {/* Protected App under /app */}
           <Route
-            path="/"
+            path="/app"
             element={
               <ProtectedRoute>
                 <DashboardLayout />

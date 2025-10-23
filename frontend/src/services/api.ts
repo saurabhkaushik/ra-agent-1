@@ -460,6 +460,68 @@ export const bulkUploadCandidates = async (files: File[]): Promise<{
   }
 };
 
+export const uploadResume = async (file: File, name: string): Promise<{
+  message: string;
+  candidate_id: string;
+  filename: string;
+  extracted_text_length: number;
+  parsed_data: any;
+  total_candidates: number;
+}> => {
+  try {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('name', name);
+
+    const response = await apiClient.post('/api/candidates/upload-resume', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return response.data;
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      throw new Error(
+        error.response?.data?.detail || 'Failed to upload resume. Please try again.'
+      );
+    }
+    throw new Error('An unexpected error occurred. Please try again.');
+  }
+};
+
+export const scrapeProfileUrl = async (url: string, name?: string): Promise<{
+  message: string;
+  candidate_id: string;
+  filename: string;
+  extracted_text_length: number;
+  parsed_data: any;
+  platform: string;
+  url: string;
+  total_candidates: number;
+}> => {
+  try {
+    const formData = new FormData();
+    formData.append('url', url);
+    if (name) {
+      formData.append('name', name);
+    }
+
+    const response = await apiClient.post('/api/candidates/scrape-url', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return response.data;
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      throw new Error(
+        error.response?.data?.detail || 'Failed to scrape profile. Please try again.'
+      );
+    }
+    throw new Error('An unexpected error occurred. Please try again.');
+  }
+};
+
 export const getScreeningQuestions = async (candidateId: string, jobText: string): Promise<ScreeningQuestionsResponse> => {
   try {
     const response = await apiClient.post<ScreeningQuestionsResponse>('/api/screening-questions', {

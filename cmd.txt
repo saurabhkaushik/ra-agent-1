@@ -27,3 +27,27 @@ npm install
 
 # Start frontend
 npm run dev
+
+# Make scripts executable
+chmod +x start-local.sh dev.sh
+
+# Start everything
+./start-local.sh start
+
+# Quick development
+./dev.sh
+
+# Check status
+./start-local.sh status
+
+# Restart if needed
+./start-local.sh restart
+
+# Stop everything
+./start-local.sh stop
+
+# Check what's running
+./start-local.sh status
+
+# Start fresh
+./start-local.sh start

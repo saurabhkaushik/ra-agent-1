@@ -6,27 +6,27 @@ import { useAuth } from '../contexts/AuthContext';
 const navItems = [
   {
     title: 'Dashboard',
-    href: '/',
+    href: '/app',
     icon: Home,
   },
   {
     title: 'Job Matching',
-    href: '/matching',
+    href: '/app/matching',
     icon: Briefcase,
   },
   {
     title: 'Candidate Assessment',
-    href: '/assessment',
+    href: '/app/assessment',
     icon: FileCheck,
   },
   {
     title: 'Chat with Profiles',
-    href: '/chat',
+    href: '/app/chat',
     icon: MessageSquare,
   },
   {
     title: 'Management',
-    href: '/management',
+    href: '/app/management',
     icon: Settings,
   },
 ];
@@ -38,7 +38,7 @@ export function Navigation() {
 
   const handleLogout = () => {
     logout();
-    navigate('/login');
+    navigate('/');
   };
   
   const isAdmin = hasRole(['admin']);
@@ -47,7 +47,7 @@ export function Navigation() {
     <nav className="w-64 min-h-screen bg-card border-r border-border flex flex-col">
       {/* Logo/Header */}
       <div className="p-6 border-b border-border">
-        <Link to="/" className="text-xl font-bold text-foreground hover:underline focus:outline-none">
+        <Link to="/app" className="text-xl font-bold text-foreground hover:underline focus:outline-none">
           Recruiting Agent
         </Link>
         <p className="text-sm text-muted-foreground mt-1">
@@ -116,10 +116,10 @@ export function Navigation() {
           {isAdmin && (
             <li>
               <Link
-                to="/admin"
+                to="/app/admin"
                 className={cn(
                   'flex items-center gap-3 px-4 py-3 rounded-lg transition-colors',
-                  location.pathname === '/admin'
+                  location.pathname === '/app/admin'
                     ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
                 )}
