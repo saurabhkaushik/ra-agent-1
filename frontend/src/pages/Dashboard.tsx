@@ -117,7 +117,7 @@ export function Dashboard() {
             </div>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <Link to="/matching" className="group">
+            <Link to="/app/matching" className="group">
               <div className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-lg p-6 transition-all duration-300 transform hover:scale-105">
                 <div className="flex items-center justify-between mb-4">
                   <Briefcase className="h-8 w-8" />
@@ -127,7 +127,7 @@ export function Dashboard() {
                 <p className="text-primary-foreground/80 text-sm">Match candidates to jobs</p>
               </div>
             </Link>
-            <Link to="/upload" className="group">
+            <Link to="/app/upload" className="group">
               <div className="bg-secondary hover:bg-secondary/90 text-secondary-foreground rounded-lg p-6 transition-all duration-300 transform hover:scale-105">
                 <div className="flex items-center justify-between mb-4">
                   <Upload className="h-8 w-8" />
@@ -137,7 +137,7 @@ export function Dashboard() {
                 <p className="text-secondary-foreground/80 text-sm">Upload new profiles</p>
               </div>
             </Link>
-            <Link to="/screening" className="group">
+            <Link to="/app/assessment" className="group">
               <div className="bg-accent hover:bg-accent/90 text-accent-foreground rounded-lg p-6 transition-all duration-300 transform hover:scale-105">
                 <div className="flex items-center justify-between mb-4">
                   <Target className="h-8 w-8" />
@@ -147,7 +147,7 @@ export function Dashboard() {
                 <p className="text-accent-foreground/80 text-sm">Evaluate candidates</p>
               </div>
             </Link>
-            <Link to="/chat" className="group">
+            <Link to="/app/chat" className="group">
               <div className="bg-muted hover:bg-muted/90 text-muted-foreground rounded-lg p-6 transition-all duration-300 transform hover:scale-105">
                 <div className="flex items-center justify-between mb-4">
                   <MessageSquare className="h-8 w-8" />

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Search, Loader2, Mic, MicOff, Play, CheckCircle, AlertCircle } from 'lucide-react';
 import { getAllCandidates, getScreeningQuestions, evaluateAssessment, type ScreeningQuestionsResponse, type AssessmentEvaluationResponse } from '../services/api';
 import { Button } from '../components/ui/button';
@@ -19,6 +20,7 @@ interface AssessmentAnswer {
 }
 
 export function CandidateAssessment() {
+  const location = useLocation();
   const [candidates, setCandidates] = useState<Candidate[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -43,7 +45,23 @@ export function CandidateAssessment() {
   useEffect(() => {
     fetchCandidates();
     initSpeechRecognition();
-  }, []);
+    
+    // Check if we have navigation state data from Job Matching page
+    if (location.state) {
+      const { selectedCandidate: navCandidate, jobDescription: navJobDescription } = location.state as {
+        selectedCandidate?: Candidate;
+        jobDescription?: string;
+      };
+      
+      if (navCandidate) {
+        setSelectedCandidate(navCandidate);
+      }
+      
+      if (navJobDescription) {
+        setJobDescription(navJobDescription);
+      }
+    }
+  }, [location.state]);
 
   const initSpeechRecognition = () => {
     if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
@@ -222,7 +240,7 @@ export function CandidateAssessment() {
           <div className="bg-card rounded-lg border border-border p-6">
             <div className="flex items-center justify-between">
               <div>
-                <h1 className="text-2xl font-bold text-foreground">Candidate Assessment</h1>
+                <h1 className="text-2xl font-bold text-foreground">Candidate Screening</h1>
                 <p className="text-sm text-muted-foreground mt-1">
                   Candidate: <span className="font-semibold">{selectedCandidate?.name}</span>
                 </p>

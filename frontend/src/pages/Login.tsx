@@ -19,7 +19,7 @@ export const Login = () => {
 
   useEffect(() => {
     if (isAuthenticated) {
-      navigate('/');
+      navigate('/app');
     }
   }, [isAuthenticated, navigate]);
 
@@ -40,8 +40,8 @@ export const Login = () => {
       // Store the token
       localStorage.setItem('auth_token', response.access_token);
       
-      // Redirect to dashboard (root path)
-      navigate('/');
+      // Redirect to dashboard (app path)
+      navigate('/app');
       window.location.reload(); // Reload to update auth context
     } catch (err: any) {
       setError(err.message || 'Login failed. Please check your credentials.');
@@ -207,15 +207,6 @@ export const Login = () => {
           </div>
         </div>
 
-        {/* Test Credentials Info */}
-        <div className="mt-6 p-4 bg-primary/10 border border-primary/20 rounded-lg">
-          <p className="text-sm text-foreground font-medium mb-2">Test Credentials:</p>
-          <div className="text-xs text-muted-foreground space-y-1">
-            <p>Admin: admin@example.com / admin123456</p>
-            <p>Recruiter: recruiter@example.com / recruiter123</p>
-            <p>Manager: manager@example.com / manager123</p>
-          </div>
-        </div>
       </div>
     </div>
   );

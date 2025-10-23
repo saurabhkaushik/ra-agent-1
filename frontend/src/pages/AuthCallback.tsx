@@ -16,7 +16,7 @@ export const AuthCallback = () => {
       
       // Redirect to dashboard
       setTimeout(() => {
-        navigate('/');
+        navigate('/app');
       }, 500);
     } else {
       // No token, redirect to login with error

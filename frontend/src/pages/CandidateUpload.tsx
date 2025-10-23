@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button } from '../components/ui/button';
 import { Textarea } from '../components/ui/textarea';
 import { Upload, Loader2, CheckCircle, AlertCircle, FileText, Link as LinkIcon, User, Files, X } from 'lucide-react';
-import { uploadCandidate, bulkUploadCandidates } from '../services/api';
+import { uploadCandidate, bulkUploadCandidates, uploadResume, scrapeProfileUrl } from '../services/api';
 
 type UploadMode = 'manual' | 'pdf' | 'url' | 'bulk';
 
@@ -78,12 +78,10 @@ export function CandidateUpload() {
     setSuccess(false);
 
     try {
-      // TODO: Implement uploadResume API function
-      console.log('Upload resume:', pdfFile, pdfName);
-      const result = { parsed_data: null };
+      const result = await uploadResume(pdfFile, pdfName);
       setSuccess(true);
       setParsedData(result.parsed_data);
-      setSuccessMessage(`Resume uploaded successfully! AI extracted: ${(result.parsed_data as any)?.skills?.length || 0} skills, experience, education, and projects.`);
+      setSuccessMessage(`Resume uploaded successfully! AI extracted: ${result.parsed_data?.skills?.length || 0} skills, experience, education, and projects.`);
       
       setPdfFile(null);
       setPdfName('');
@@ -114,12 +112,10 @@ export function CandidateUpload() {
     setSuccess(false);
 
     try {
-      // TODO: Implement scrapeProfileUrl API function
-      console.log('Scrape profile URL:', profileUrl, urlName);
-      const result = { parsed_data: null, platform: 'LinkedIn' };
+      const result = await scrapeProfileUrl(profileUrl, urlName || undefined);
       setSuccess(true);
       setParsedData(result.parsed_data);
-      setSuccessMessage(`Profile scraped successfully from ${result.platform}! AI extracted: ${(result.parsed_data as any)?.skills?.length || 0} skills, experience, education, and projects.`);
+      setSuccessMessage(`Profile scraped successfully from ${result.platform}! AI extracted: ${result.parsed_data?.skills?.length || 0} skills, experience, education, and projects.`);
       
       setProfileUrl('');
       setUrlName('');
