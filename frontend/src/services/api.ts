@@ -417,6 +417,136 @@ export const getAllCandidates = async (): Promise<Candidate[]> => {
   }
 };
 
+// Recruitment Portal API interfaces
+export interface RecruitmentPortal {
+  id: string;
+  name: string;
+  description: string;
+  is_available: boolean;
+}
+
+export interface ProfileResult {
+  id: string;
+  name: string;
+  title: string;
+  company: string;
+  location: string;
+  experience: string;
+  skills: string[];
+  education: string;
+  profile_url: string;
+  match_score: number;
+  portal: string;
+  summary: string;
+  last_active: string;
+  profile_image?: string;
+}
+
+export interface ProfileSearchRequest {
+  job_description: string;
+  portal_ids: string[];
+  filters?: Record<string, any>;
+}
+
+export interface RecruitmentPortalSearchResponse {
+  success: boolean;
+  profiles: ProfileResult[];
+  total: number;
+  search_criteria: {
+    job_description: string;
+    portals: string[];
+    filters: Record<string, any>;
+  };
+}
+
+// Recruitment Portal API functions
+export const getAvailablePortals = async (): Promise<RecruitmentPortal[]> => {
+  try {
+    const response = await apiClient.get<{portals: RecruitmentPortal[], total: number}>('/api/recruitment-portals');
+    return response.data.portals || [];
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      throw new Error(
+        error.response?.data?.detail || 'Failed to fetch available portals. Please try again.'
+      );
+    }
+    throw new Error('An unexpected error occurred. Please try again.');
+  }
+};
+
+export const searchProfiles = async (request: ProfileSearchRequest): Promise<RecruitmentPortalSearchResponse> => {
+  try {
+    const formData = new FormData();
+    formData.append('job_description', request.job_description);
+    formData.append('portal_ids', JSON.stringify(request.portal_ids));
+    formData.append('filters', JSON.stringify(request.filters || {}));
+
+    const response = await apiClient.post<RecruitmentPortalSearchResponse>('/api/recruitment-portals/search', formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return response.data;
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      throw new Error(
+        error.response?.data?.detail || 'Failed to search profiles. Please try again.'
+      );
+    }
+    throw new Error('An unexpected error occurred. Please try again.');
+  }
+};
+
+export const searchSinglePortal = async (portalId: string, jobDescription: string, filters?: Record<string, any>): Promise<RecruitmentPortalSearchResponse> => {
+  try {
+    const formData = new FormData();
+    formData.append('job_description', jobDescription);
+    formData.append('filters', JSON.stringify(filters || {}));
+
+    const response = await apiClient.post<RecruitmentPortalSearchResponse>(`/api/recruitment-portals/search/${portalId}`, formData, {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
+    return response.data;
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      throw new Error(
+        error.response?.data?.detail || `Failed to search ${portalId} portal. Please try again.`
+      );
+    }
+    throw new Error('An unexpected error occurred. Please try again.');
+  }
+};
+
+export const addProfileToCandidates = async (profileData: ProfileResult): Promise<{success: boolean, message: string, candidate_id: string, total_candidates: number}> => {
+  try {
+    // Convert ProfileResult to the format expected by the backend
+    const candidateData = {
+      name: profileData.name,
+      title: profileData.title,
+      company: profileData.company,
+      location: profileData.location,
+      experience: profileData.experience,
+      skills: profileData.skills,
+      education: profileData.education,
+      summary: profileData.summary,
+      profile_url: profileData.profile_url,
+      portal: profileData.portal
+    };
+    
+    const response = await apiClient.post<{success: boolean, message: string, candidate_id: string, total_candidates: number}>('/api/recruitment-portals/add-candidate', candidateData);
+    return response.data;
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      throw new Error(
+        error.response?.data?.detail || 'Failed to add profile to candidates. Please try again.'
+      );
+    }
+    throw new Error('An unexpected error occurred. Please try again.');
+  }
+};
+
 export const uploadCandidate = async (candidate: CandidateUpload): Promise<{ message: string; candidate_id: string; total_candidates: number }> => {
   try {
     const response = await apiClient.post<{ message: string; candidate_id: string; total_candidates: number }>('/api/candidates', candidate);
@@ -577,7 +707,7 @@ export const sendChatMessage = async (
 
 // ==================== Profile Management API Functions ====================
 
-export const searchProfiles = async (
+export const searchCandidateProfiles = async (
   query: string,
   limit: number = 10,
   minSimilarity: number = 0.0

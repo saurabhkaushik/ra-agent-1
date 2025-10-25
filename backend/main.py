@@ -50,6 +50,7 @@ from auth import (
     get_user_by_email,
     FRONTEND_URL
 )
+from recruitment_portals import portal_manager, ProfileResult
 from auth_utils import get_current_active_user
 from pdf_processor import extract_text_from_pdf, create_pdf_from_text, validate_pdf
 from url_scraper import scrape_profile_smart, validate_url
@@ -1562,6 +1563,206 @@ async def chat_with_candidate_profiles(
         logger.error(f"Error in chat endpoint: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Error processing chat: {str(e)}")
 
+
+# Recruitment Portal API Endpoints
+
+@app.get("/api/recruitment-portals")
+async def get_available_portals():
+    """Get list of available recruitment portals"""
+    try:
+        portals = portal_manager.get_available_portals()
+        return {
+            "success": True,
+            "portals": portals,
+            "total": len(portals)
+        }
+    except Exception as e:
+        logger.error(f"Error getting available portals: {e}")
+        raise HTTPException(status_code=500, detail="Failed to get available portals")
+
+@app.post("/api/recruitment-portals/search")
+async def search_profiles(
+    job_description: str = Form(...),
+    portal_ids: str = Form(...),  # JSON string of portal IDs
+    filters: str = Form("{}"),   # JSON string of filters
+    current_user: User = Depends(get_current_active_user)
+):
+    """Search for profiles across multiple recruitment portals"""
+    try:
+        # Parse portal IDs and filters
+        import json
+        portal_list = json.loads(portal_ids)
+        filter_dict = json.loads(filters)
+        
+        if not job_description.strip():
+            raise HTTPException(status_code=400, detail="Job description is required")
+        
+        if not portal_list:
+            raise HTTPException(status_code=400, detail="At least one portal must be selected")
+        
+        # Search across selected portals
+        results = portal_manager.search_all_portals(
+            job_description=job_description,
+            portal_ids=portal_list,
+            filters=filter_dict
+        )
+        
+        # Convert ProfileResult objects to dictionaries
+        profile_dicts = []
+        for result in results:
+            profile_dict = {
+                "id": result.id,
+                "name": result.name,
+                "title": result.title,
+                "company": result.company,
+                "location": result.location,
+                "experience": result.experience,
+                "skills": result.skills,
+                "education": result.education,
+                "profile_url": result.profile_url,
+                "match_score": result.match_score,
+                "portal": result.portal,
+                "summary": result.summary,
+                "last_active": result.last_active,
+                "profile_image": result.profile_image
+            }
+            profile_dicts.append(profile_dict)
+        
+        return {
+            "success": True,
+            "profiles": profile_dicts,
+            "total": len(profile_dicts),
+            "search_criteria": {
+                "job_description": job_description,
+                "portals": portal_list,
+                "filters": filter_dict
+            }
+        }
+        
+    except json.JSONDecodeError as e:
+        raise HTTPException(status_code=400, detail="Invalid JSON format for portal_ids or filters")
+    except Exception as e:
+        logger.error(f"Error searching profiles: {e}")
+        raise HTTPException(status_code=500, detail="Failed to search profiles")
+
+@app.post("/api/recruitment-portals/search/{portal_id}")
+async def search_single_portal(
+    portal_id: str,
+    job_description: str = Form(...),
+    filters: str = Form("{}"),
+    current_user: User = Depends(get_current_active_user)
+):
+    """Search for profiles on a specific recruitment portal"""
+    try:
+        import json
+        filter_dict = json.loads(filters)
+        
+        if not job_description.strip():
+            raise HTTPException(status_code=400, detail="Job description is required")
+        
+        if portal_id not in portal_manager.portals:
+            raise HTTPException(status_code=404, detail=f"Portal '{portal_id}' not available")
+        
+        # Search on specific portal
+        portal = portal_manager.portals[portal_id]
+        results = portal.search_profiles(job_description, filter_dict)
+        
+        # Convert ProfileResult objects to dictionaries
+        profile_dicts = []
+        for result in results:
+            profile_dict = {
+                "id": result.id,
+                "name": result.name,
+                "title": result.title,
+                "company": result.company,
+                "location": result.location,
+                "experience": result.experience,
+                "skills": result.skills,
+                "education": result.education,
+                "profile_url": result.profile_url,
+                "match_score": result.match_score,
+                "portal": result.portal,
+                "summary": result.summary,
+                "last_active": result.last_active,
+                "profile_image": result.profile_image
+            }
+            profile_dicts.append(profile_dict)
+        
+        return {
+            "success": True,
+            "profiles": profile_dicts,
+            "total": len(profile_dicts),
+            "portal": portal_id,
+            "search_criteria": {
+                "job_description": job_description,
+                "filters": filter_dict
+            }
+        }
+        
+    except json.JSONDecodeError as e:
+        raise HTTPException(status_code=400, detail="Invalid JSON format for filters")
+    except Exception as e:
+        logger.error(f"Error searching portal {portal_id}: {e}")
+        raise HTTPException(status_code=500, detail=f"Failed to search portal {portal_id}")
+
+@app.post("/api/recruitment-portals/add-candidate")
+async def add_profile_to_candidates(
+    profile_data: dict,
+    current_user: User = Depends(get_current_active_user)
+):
+    """Add a profile from recruitment portal to candidates database"""
+    try:
+        # Extract profile data
+        name = profile_data.get("name", "")
+        title = profile_data.get("title", "")
+        company = profile_data.get("company", "")
+        location = profile_data.get("location", "")
+        experience = profile_data.get("experience", "")
+        skills = profile_data.get("skills", [])
+        education = profile_data.get("education", "")
+        summary = profile_data.get("summary", "")
+        profile_url = profile_data.get("profile_url", "")
+        portal = profile_data.get("portal", "")
+        
+        if not name:
+            raise HTTPException(status_code=400, detail="Name is required")
+        
+        # Create candidate profile
+        candidate_profile = {
+            "name": name,
+            "title": title,
+            "company": company,
+            "location": location,
+            "experience": experience,
+            "skills": skills,
+            "education": education,
+            "summary": summary,
+            "profile_url": profile_url,
+            "source": f"Recruitment Portal: {portal}",
+            "upload_date": datetime.now().isoformat(),
+            "upload_type": "recruitment_portal"
+        }
+        
+        # Store in vector database
+        candidate_id = str(uuid.uuid4())
+        embedding = generate_embedding(f"{name} {title} {company} {summary}")
+        
+        store_candidate_embeddings(
+            candidate_id=candidate_id,
+            embedding=embedding,
+            metadata=candidate_profile
+        )
+        
+        return {
+            "success": True,
+            "message": f"Profile '{name}' added to candidates successfully",
+            "candidate_id": candidate_id,
+            "total_candidates": get_collection_count()
+        }
+        
+    except Exception as e:
+        logger.error(f"Error adding profile to candidates: {e}")
+        raise HTTPException(status_code=500, detail="Failed to add profile to candidates")
 
 if __name__ == "__main__":
     import uvicorn

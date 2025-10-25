@@ -75,7 +75,8 @@ start_backend() {
     # Start backend in background
     cd backend
     print_status "Starting backend on http://localhost:8000"
-    python main.py &
+    # Override DATABASE_URL for local development
+    DATABASE_URL=sqlite:///./ra_agent.db python main.py &
     BACKEND_PID=$!
     cd ..
     
@@ -114,6 +115,9 @@ start_frontend() {
         print_error "Node.js is not installed or not in PATH"
         exit 1
     fi
+    
+    # Use the latest Node.js version
+    export PATH="/opt/homebrew/bin:$PATH"
     
     # Check if npm is available
     if ! command -v npm &> /dev/null; then
