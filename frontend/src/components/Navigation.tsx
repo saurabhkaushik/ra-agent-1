@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Briefcase, Home, LogOut, User, FileCheck, MessageSquare, Shield, Settings } from 'lucide-react';
+import { Briefcase, Home, LogOut, User, FileCheck, MessageSquare, Shield, Settings, Search } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -8,6 +8,11 @@ const navItems = [
     title: 'Dashboard',
     href: '/app',
     icon: Home,
+  },
+  {
+    title: 'Profile Search',
+    href: '/app/profile-search',
+    icon: Search,
   },
   {
     title: 'Job Matching',

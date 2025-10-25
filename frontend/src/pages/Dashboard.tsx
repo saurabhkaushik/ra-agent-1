@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { useState, useEffect } from 'react';
 import { 
   Briefcase, 
   Upload, 
@@ -17,10 +18,8 @@ import {
   Star,
   Zap,
   ArrowUpRight,
-  Eye,
-  Filter
+  Eye
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
 import { getDashboardStats, type DashboardStats } from '../services/api';
 
 export function Dashboard() {
@@ -158,6 +157,7 @@ export function Dashboard() {
               </div>
             </Link>
           </div>
+          
         </div>
 
         {/* Enhanced Process Analytics */}
@@ -421,7 +421,7 @@ export function Dashboard() {
             <div className="bg-secondary border border-border rounded-lg p-6">
               <h4 className="text-lg font-semibold mb-6 flex items-center gap-2 text-foreground">
                 <div className="p-2 bg-primary rounded-lg">
-                  <Filter className="h-5 w-5 text-primary-foreground" />
+                  <Activity className="h-5 w-5 text-primary-foreground" />
                 </div>
                 Activity by Type
               </h4>

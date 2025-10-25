@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Send, Loader2, User, Bot, Users, Sparkles, Search, List, X, Eye } from 'lucide-react';
 import { 
   sendChatMessage, 
-  searchProfiles, 
+  searchCandidateProfiles, 
   listAllProfiles, 
   getProfileDetails,
   type ChatMessage, 
@@ -145,7 +145,7 @@ Try asking me something like:
     setError(null);
     
     try {
-      const response = await searchProfiles(searchQuery, 20, minSimilarity);
+      const response = await searchCandidateProfiles(searchQuery, 20, minSimilarity);
       setSearchResults(response.profiles);
       setTotalProfiles(response.total_count);
     } catch (err) {

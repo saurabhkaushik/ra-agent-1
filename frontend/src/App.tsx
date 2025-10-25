@@ -4,6 +4,7 @@ import { ProtectedRoute } from './components/ProtectedRoute'
 import { DashboardLayout } from './layouts/DashboardLayout'
 import Website from './pages/Website'
 import { Dashboard } from './pages/Dashboard'
+import { ProfileSearch } from './pages/ProfileSearch'
 import { JobMatching } from './pages/JobMatching'
 import { CandidateUpload } from './pages/CandidateUpload'
 import { CandidatesList } from './pages/CandidatesList'
@@ -40,6 +41,7 @@ function App() {
             }
           >
             <Route index element={<Dashboard />} />
+            <Route path="profile-search" element={<ProfileSearch />} />
             <Route path="matching" element={<JobMatching />} />
             <Route path="job-descriptions" element={<JobDescriptions />} />
             <Route path="assessment-reports" element={<AssessmentReports />} />
