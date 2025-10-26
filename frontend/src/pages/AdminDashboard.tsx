@@ -315,9 +315,48 @@ export default function AdminDashboard() {
             {/* Recent Activities */}
             <div className="bg-card p-6 rounded-lg border border-border">
               <h3 className="text-lg font-semibold text-foreground mb-4">Recent Activities</h3>
-              <div className="text-center py-8">
-                <p className="text-muted-foreground">Recent activities: {stats?.activities_today || 0}</p>
-              </div>
+              {stats?.recent_activities && stats.recent_activities.length > 0 ? (
+                <div className="space-y-3">
+                  {stats.recent_activities.map((activity) => (
+                    <div
+                      key={activity.id}
+                      className="flex items-center justify-between p-3 bg-accent rounded-lg border border-border"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center">
+                          <Activity className="w-4 h-4 text-primary" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-medium text-foreground">
+                            {activity.user_name || 'Unknown User'}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {activity.action} {activity.entity_type ? `• ${activity.entity_type}` : ''}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-xs text-muted-foreground">
+                          {formatDate(activity.timestamp)}
+                        </p>
+                        {activity.ip_address && (
+                          <p className="text-xs text-muted-foreground">
+                            {activity.ip_address}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-8">
+                  <Activity className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
+                  <p className="text-muted-foreground">No recent activities found</p>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    Activities will appear here as users interact with the system
+                  </p>
+                </div>
+              )}
             </div>
           </div>
         )}

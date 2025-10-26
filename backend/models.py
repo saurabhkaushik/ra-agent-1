@@ -100,4 +100,5 @@ class ChatResponse(BaseModel):
     response: str = Field(..., description="AI-generated response")
     relevant_candidates: List[CandidateReference] = Field(..., description="Relevant candidate profiles")
     query: str = Field(..., description="Original user query")
+    is_candidate_search: bool = Field(..., description="Whether this is a candidate search query")
 

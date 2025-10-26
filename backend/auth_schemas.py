@@ -114,10 +114,11 @@ class UserListResponse(BaseModel):
 
 class ActivityLogListResponse(BaseModel):
     """Schema for paginated activity log list"""
-    activities: List[ActivityLogResponse]
-    total: int
-    limit: int
-    offset: int
+    activity_logs: List[ActivityLogResponse]
+    total_count: int
+    page: int
+    page_size: int
+    total_pages: int
 
 class DashboardStats(BaseModel):
     """Schema for admin dashboard statistics"""

@@ -139,6 +139,7 @@ export interface ChatResponse {
   response: string;
   relevant_candidates: CandidateReference[];
   query: string;
+  is_candidate_search: boolean;
 }
 
 // ==================== Profile Management ====================
@@ -297,6 +298,8 @@ export interface ActivityLog {
   metadata_json?: string;
   ip_address?: string;
   user_agent?: string;
+  user_email?: string;
+  user_name?: string;
 }
 
 export interface AdminStats {

@@ -207,8 +207,8 @@ async def delete_user(
 
 @router.get("/activity", response_model=ActivityLogListResponse)
 async def list_activities(
-    limit: int = Query(default=100, le=1000),
-    offset: int = Query(default=0, ge=0),
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=10, le=1000),
     user_id: Optional[int] = None,
     action: Optional[str] = None,
     entity_type: Optional[str] = None,
@@ -238,8 +238,11 @@ async def list_activities(
     # Get total count
     total = query.count()
     
+    # Calculate offset from page and page_size
+    offset = (page - 1) * page_size
+    
     # Apply pagination and order
-    activities = query.order_by(ActivityLog.timestamp.desc()).offset(offset).limit(limit).all()
+    activities = query.order_by(ActivityLog.timestamp.desc()).offset(offset).limit(page_size).all()
     
     # Format response with user info
     activities_with_user = []
@@ -260,10 +263,11 @@ async def list_activities(
         activities_with_user.append(ActivityLogResponse(**activity_dict))
     
     return {
-        "activities": activities_with_user,
-        "total": total,
-        "limit": limit,
-        "offset": offset
+        "activity_logs": activities_with_user,
+        "total_count": total,
+        "page": page,
+        "page_size": page_size,
+        "total_pages": (total + page_size - 1) // page_size
     }
 
 @router.get("/activity/{activity_id}", response_model=ActivityLogResponse)

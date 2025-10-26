@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Search, Loader2, Mic, MicOff, Play, CheckCircle, AlertCircle } from 'lucide-react';
+import { Search, Loader2, Mic, MicOff, Play, CheckCircle, AlertCircle, Upload, FileText } from 'lucide-react';
 import { getAllCandidates, getScreeningQuestions, evaluateAssessment, type ScreeningQuestionsResponse, type AssessmentEvaluationResponse } from '../services/api';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
@@ -41,6 +41,12 @@ export function CandidateAssessment() {
   const [submitting, setSubmitting] = useState(false);
   const [reportModalOpen, setReportModalOpen] = useState(false);
   const [assessmentReport, setAssessmentReport] = useState<AssessmentEvaluationResponse | null>(null);
+
+  // Step 3: Interview Type Selection
+  const [interviewType, setInterviewType] = useState<'transcript' | 'live' | null>(null);
+  const [transcriptText, setTranscriptText] = useState('');
+  const [transcriptFile, setTranscriptFile] = useState<File | null>(null);
+  const [processingTranscript, setProcessingTranscript] = useState(false);
 
   useEffect(() => {
     fetchCandidates();
@@ -224,6 +230,54 @@ export function CandidateAssessment() {
     setSelectedCandidate(null);
     setJobDescription('');
     setAssessmentReport(null);
+    setInterviewType(null);
+    setTranscriptText('');
+    setTranscriptFile(null);
+  };
+
+  // Transcript processing functions
+  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      setTranscriptFile(file);
+      // Read file content
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const content = e.target?.result as string;
+        setTranscriptText(content);
+      };
+      reader.readAsText(file);
+    }
+  };
+
+  const handleProcessTranscript = async () => {
+    if (!selectedCandidate || !transcriptText.trim()) return;
+
+    setProcessingTranscript(true);
+    try {
+      // Create a mock assessment with the transcript as answers
+      const mockAnswers = [
+        { question: "Interview Transcript", answer: transcriptText }
+      ];
+
+      const evaluation = await evaluateAssessment({
+        candidate_id: selectedCandidate.id,
+        job_text: jobDescription,
+        answers: mockAnswers
+      });
+
+      setAssessmentReport(evaluation);
+      setTimeout(() => {
+        setReportModalOpen(true);
+      }, 100);
+
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Failed to process transcript';
+      console.error('Error processing transcript:', err);
+      alert(errorMessage);
+    } finally {
+      setProcessingTranscript(false);
+    }
   };
 
   const filteredCandidates = candidates.filter(candidate =>
@@ -491,6 +545,122 @@ export function CandidateAssessment() {
               )}
             </div>
           </div>
+
+          {/* Step 3: Interview Type Selection */}
+          <div className="bg-card rounded-lg border border-border p-6">
+            <h2 className="text-xl font-semibold text-foreground mb-4">Step 3: Choose Assessment Method</h2>
+            
+            {/* Radio Button Options */}
+            <div className="space-y-4 mb-6">
+              <div className="flex items-center space-x-3">
+                <input
+                  type="radio"
+                  id="transcript"
+                  name="interviewType"
+                  value="transcript"
+                  checked={interviewType === 'transcript'}
+                  onChange={(e) => setInterviewType(e.target.value as 'transcript')}
+                  className="w-4 h-4 text-primary border-border focus:ring-primary"
+                />
+                <label htmlFor="transcript" className="flex items-center gap-2 text-foreground cursor-pointer">
+                  <FileText className="w-5 h-5" />
+                  Upload Interview Transcript
+                </label>
+              </div>
+              
+              <div className="flex items-center space-x-3">
+                <input
+                  type="radio"
+                  id="live"
+                  name="interviewType"
+                  value="live"
+                  checked={interviewType === 'live'}
+                  onChange={(e) => setInterviewType(e.target.value as 'live')}
+                  className="w-4 h-4 text-primary border-border focus:ring-primary"
+                />
+                <label htmlFor="live" className="flex items-center gap-2 text-foreground cursor-pointer">
+                  <Mic className="w-5 h-5" />
+                  Conduct Live Interview Screening
+                </label>
+              </div>
+            </div>
+
+            {/* Transcript Upload Section */}
+            {interviewType === 'transcript' && (
+              <div className="space-y-4">
+                <div className="border-2 border-dashed border-border rounded-lg p-6 text-center">
+                  <Upload className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
+                  <p className="text-sm text-muted-foreground mb-2">
+                    Upload a text file containing the interview transcript
+                  </p>
+                  <input
+                    type="file"
+                    accept=".txt,.md"
+                    onChange={handleFileUpload}
+                    className="hidden"
+                    id="transcript-file"
+                  />
+                  <label
+                    htmlFor="transcript-file"
+                    className="inline-flex items-center px-4 py-2 bg-primary text-primary-foreground rounded-lg cursor-pointer hover:bg-primary/90 transition-colors"
+                  >
+                    <Upload className="w-4 h-4 mr-2" />
+                    Choose File
+                  </label>
+                  {transcriptFile && (
+                    <p className="text-sm text-green-600 mt-2">
+                      ✓ {transcriptFile.name} uploaded
+                    </p>
+                  )}
+                </div>
+
+                {/* Manual Text Input */}
+                <div>
+                  <label className="block text-sm font-medium text-foreground mb-2">
+                    Or paste transcript text directly:
+                  </label>
+                  <textarea
+                    value={transcriptText}
+                    onChange={(e) => setTranscriptText(e.target.value)}
+                    placeholder="Paste the interview transcript here..."
+                    className="w-full h-32 p-4 bg-input border border-border rounded-lg text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring resize-none"
+                  />
+                </div>
+
+                {/* Process Transcript Button */}
+                {transcriptText.trim() && (
+                  <Button
+                    onClick={handleProcessTranscript}
+                    disabled={processingTranscript || !selectedCandidate || jobDescription.length < 50}
+                    className="w-full"
+                  >
+                    {processingTranscript ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Processing Transcript...
+                      </>
+                    ) : (
+                      <>
+                        <FileText className="w-4 h-4 mr-2" />
+                        Analyze Transcript & Generate Report
+                      </>
+                    )}
+                  </Button>
+                )}
+              </div>
+            )}
+
+            {/* Live Interview Info */}
+            {interviewType === 'live' && (
+              <div className="bg-blue-500/10 border border-blue-500/20 rounded-lg p-4">
+                <p className="text-sm text-blue-600">
+                  <Mic className="w-4 h-4 inline mr-2" />
+                  Live interview screening will begin after clicking "Start Assessment" below.
+                  You'll answer questions using voice recording or text input.
+                </p>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Right Column: Instructions */}
@@ -517,23 +687,29 @@ export function CandidateAssessment() {
                 <span className="flex-shrink-0 w-6 h-6 bg-primary text-white rounded-full flex items-center justify-center text-xs font-semibold">
                   3
                 </span>
-                <p>Click "Start Assessment" to begin</p>
+                <p>Choose assessment method: Upload transcript or Live interview</p>
               </div>
               <div className="flex items-start gap-3">
                 <span className="flex-shrink-0 w-6 h-6 bg-primary text-white rounded-full flex items-center justify-center text-xs font-semibold">
                   4
                 </span>
-                <p>Answer 10 tailored assessment questions</p>
+                <p>For transcript: Upload file or paste text, then analyze</p>
               </div>
               <div className="flex items-start gap-3">
                 <span className="flex-shrink-0 w-6 h-6 bg-primary text-white rounded-full flex items-center justify-center text-xs font-semibold">
                   5
                 </span>
-                <p>Type answers or use voice recording (click "Record")</p>
+                <p>For live interview: Click "Start Assessment" to begin</p>
               </div>
               <div className="flex items-start gap-3">
                 <span className="flex-shrink-0 w-6 h-6 bg-primary text-white rounded-full flex items-center justify-center text-xs font-semibold">
                   6
+                </span>
+                <p>Answer questions using voice recording or text input</p>
+              </div>
+              <div className="flex items-start gap-3">
+                <span className="flex-shrink-0 w-6 h-6 bg-primary text-white rounded-full flex items-center justify-center text-xs font-semibold">
+                  7
                 </span>
                 <p>Submit completed assessment for review</p>
               </div>
@@ -579,27 +755,29 @@ export function CandidateAssessment() {
         </div>
       </div>
 
-      {/* Start Assessment Button */}
-      <div className="mt-8">
-        <Button
-          onClick={handleStartAssessment}
-          disabled={!selectedCandidate || jobDescription.length < 50 || loadingQuestions}
-          className="w-full py-6 text-lg"
-          size="lg"
-        >
-          {loadingQuestions ? (
-            <>
-              <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-              Loading Assessment Questions...
-            </>
-          ) : (
-            <>
-              <Play className="w-5 h-5 mr-2" />
-              Start Assessment
-            </>
-          )}
-        </Button>
-      </div>
+      {/* Start Assessment Button - Only for Live Interviews */}
+      {interviewType === 'live' && (
+        <div className="mt-8">
+          <Button
+            onClick={handleStartAssessment}
+            disabled={!selectedCandidate || jobDescription.length < 50 || loadingQuestions}
+            className="w-full py-6 text-lg"
+            size="lg"
+          >
+            {loadingQuestions ? (
+              <>
+                <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                Loading Assessment Questions...
+              </>
+            ) : (
+              <>
+                <Play className="w-5 h-5 mr-2" />
+                Start Live Assessment
+              </>
+            )}
+          </Button>
+        </div>
+      )}
 
       {/* Assessment Report Modal */}
       <AssessmentReportModal

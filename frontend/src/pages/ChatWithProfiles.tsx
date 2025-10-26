@@ -13,11 +13,13 @@ import {
 } from '../services/api';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
+import { MarkdownRenderer } from '../components/MarkdownRenderer';
 
 interface Message extends ChatMessage {
   id: string;
   timestamp: Date;
   relevantCandidates?: CandidateReference[];
+  isCandidateSearch?: boolean;
 }
 
 export function ChatWithProfiles() {
@@ -56,19 +58,37 @@ export function ChatWithProfiles() {
       const welcomeMessage: Message = {
         id: 'welcome',
         role: 'assistant',
-        content: `👋 Hello! I'm your AI assistant for exploring candidate profiles. I can help you:
+        content: `# 👋 Welcome to Chat with Profiles!
 
-• Find candidates with specific skills or experience
-• Compare multiple candidates
-• Get detailed information about any candidate
-• Answer questions about candidate qualifications
-• Suggest best matches for specific roles
+I'm your AI assistant for recruitment and candidate management. I can help you with:
 
-Try asking me something like:
-- "Find candidates with Python and React experience"
-- "Who has the most experience in machine learning?"
-- "Compare John Doe and Jane Smith"
-- "Show me frontend developers"`,
+## 🔍 **Candidate Search & Analysis**
+- Find candidates with specific skills or experience
+- Compare multiple candidates side by side
+- Get detailed information about any candidate
+- Analyze skill gaps and experience levels
+
+## 💡 **General Recruitment Support**
+- Answer questions about recruitment processes
+- Explain technical concepts and frameworks
+- Provide interview tips and best practices
+- General conversation and guidance
+
+## 🚀 **Try These Examples:**
+
+### **Candidate Search:**
+- \`Find candidates with Python and React experience\`
+- \`Who has the most experience in machine learning?\`
+- \`Compare John Doe and Jane Smith\`
+- \`Show me frontend developers with 5+ years\`
+
+### **General Questions:**
+- \`What is React and why is it popular?\`
+- \`How should I conduct a technical interview?\`
+- \`What are the best practices for candidate screening?\`
+- \`Explain the difference between frontend and backend development\`
+
+**Pro Tip:** I'll show relevant candidate profiles only when you ask about finding or comparing candidates! 🎯`,
         timestamp: new Date(),
       };
       setMessages([welcomeMessage]);
@@ -109,6 +129,7 @@ Try asking me something like:
         content: response.response,
         timestamp: new Date(),
         relevantCandidates: response.relevant_candidates,
+        isCandidateSearch: response.is_candidate_search,
       };
 
       setMessages((prev) => [...prev, assistantMessage]);
@@ -413,11 +434,15 @@ Try asking me something like:
                       : 'bg-card border border-border text-foreground'
                   }`}
                 >
-                  <p className="whitespace-pre-wrap leading-relaxed">{message.content}</p>
+                  {message.role === 'user' ? (
+                    <p className="whitespace-pre-wrap leading-relaxed">{message.content}</p>
+                  ) : (
+                    <MarkdownRenderer content={message.content} />
+                  )}
                 </div>
 
-                {/* Relevant Candidates */}
-                {message.relevantCandidates && message.relevantCandidates.length > 0 && (
+                {/* Relevant Candidates - Only show for candidate search queries */}
+                {message.isCandidateSearch && message.relevantCandidates && message.relevantCandidates.length > 0 && (
                   <div className="mt-3 w-full">
                     <div className="bg-accent border border-border rounded-lg p-4">
                       <div className="flex items-center gap-2 mb-3">

@@ -44,58 +44,336 @@ class RecruitmentPortalAPI:
 
 
 class BullhornAPI(RecruitmentPortalAPI):
-    """Bullhorn API integration"""
+    """Bullhorn API integration using official REST API"""
     
-    def search_profiles(self, job_description: str, filters: Optional[Dict] = None) -> List[ProfileResult]:
-        """Search Bullhorn candidate database"""
+    def __init__(self, api_key: str, base_url: str):
+        self.api_key = api_key
+        self.base_url = base_url
+        self.headers = {
+            'Content-Type': 'application/json'
+        }
+        self.session_token = None
+        self.corp_token = None
+        self.rest_url = None
+        self._authenticate()
+    
+    def _authenticate(self):
+        """Authenticate with Bullhorn API to get session token"""
         try:
-            url = f"{self.base_url}/candidate-search"
-            
-            payload = {
-                "query": job_description,
-                "filters": filters or {},
-                "limit": 50,
-                "offset": 0
-            }
-            
-            response = requests.post(url, headers=self.headers, json=payload, timeout=30)
+            # Step 1: Get login info to determine correct data center
+            login_info_url = f"https://rest.bullhornstaffing.com/rest-services/loginInfo?username={self.api_key}"
+            response = requests.get(login_info_url, timeout=30)
             response.raise_for_status()
             
+            login_data = response.json()
+            self.corp_token = login_data.get('corpToken')
+            self.rest_url = login_data.get('restUrl')
+            
+            if not self.corp_token or not self.rest_url:
+                print(f"🔍 Bullhorn API: Failed to get corp token or rest URL")
+                return
+            
+            # Step 2: Login to get session token
+            login_url = f"{self.rest_url}/login"
+            login_payload = {
+                "username": self.api_key,
+                "password": os.getenv('BULLHORN_PASSWORD', ''),  # Password should be in env
+                "client_id": os.getenv('BULLHORN_CLIENT_ID', ''),
+                "client_secret": os.getenv('BULLHORN_CLIENT_SECRET', '')
+            }
+            
+            login_response = requests.post(login_url, json=login_payload, timeout=30)
+            login_response.raise_for_status()
+            
+            login_result = login_response.json()
+            self.session_token = login_result.get('BhRestToken')
+            
+            if self.session_token:
+                print(f"🔍 Bullhorn API: Successfully authenticated, session token obtained")
+                # Update headers with session token
+                self.headers['BhRestToken'] = self.session_token
+            else:
+                print(f"🔍 Bullhorn API: Failed to get session token")
+                
+        except Exception as e:
+            print(f"🔍 Bullhorn API: Authentication error: {e}")
+    
+    def search_profiles(self, job_description: str, filters: Optional[Dict] = None) -> List[ProfileResult]:
+        """Search Bullhorn candidate database using official search API"""
+        try:
+            if not self.session_token:
+                print(f"🔍 Bullhorn API: No session token available, skipping search")
+                return []
+            
+            # Build search query using Lucene syntax
+            search_query = self._build_bullhorn_query(job_description, filters)
+            print(f"🔍 Bullhorn API: Search query: '{search_query}'")
+            
+            # Use the search endpoint as per Bullhorn API docs
+            search_url = f"{self.rest_url}/{self.corp_token}/search/Candidate"
+            
+            # Build search parameters
+            params = {
+                'query': search_query,
+                'fields': 'id,firstName,lastName,title,companyName,address(city,state),skills,name,dateLastModified,email,phone,summary',
+                'count': 20,
+                'start': 0,
+                'BhRestToken': self.session_token
+            }
+            
+            print(f"🔍 Bullhorn API: Making search request to {search_url}")
+            print(f"🔍 Bullhorn API: Search params: {params}")
+            
+            response = requests.get(search_url, params=params, headers=self.headers, timeout=30)
+            
+            print(f"🔍 Bullhorn API: Response status: {response.status_code}")
+            
+            if response.status_code != 200:
+                print(f"🔍 Bullhorn API: Error response: {response.text}")
+                response.raise_for_status()
+            
             data = response.json()
-            return self._parse_bullhorn_results(data)
+            print(f"🔍 Bullhorn API: Response data keys: {list(data.keys()) if isinstance(data, dict) else 'Not a dict'}")
+            
+            return self._parse_bullhorn_results(data, job_description)
             
         except Exception as e:
-            print(f"Bullhorn API error: {e}")
+            print(f"🔍 Bullhorn API: Search error: {e}")
+            import traceback
+            print(f"🔍 Bullhorn API: Traceback: {traceback.format_exc()}")
             return []
     
-    def _parse_bullhorn_results(self, data: Dict) -> List[ProfileResult]:
-        """Parse Bullhorn API response"""
+    def _build_bullhorn_query(self, job_description: str, filters: Optional[Dict] = None) -> str:
+        """Build Lucene search query for Bullhorn API"""
+        print(f"🔍 Bullhorn Query Builder: Input job description: '{job_description[:100]}...'")
+        
+        query_parts = []
+        
+        # Extract job title keywords
+        title_keywords = ['engineer', 'developer', 'manager', 'analyst', 'specialist', 'lead', 'senior', 'junior', 'architect']
+        found_titles = [keyword for keyword in title_keywords if keyword in job_description.lower()]
+        print(f"🔍 Bullhorn Query Builder: Found title keywords: {found_titles}")
+        if found_titles:
+            title_query = ' OR '.join([f'title:"{keyword}"' for keyword in found_titles[:3]])
+            query_parts.append(f"({title_query})")
+        
+        # Extract technology keywords for skills
+        tech_keywords = [
+            'python', 'javascript', 'react', 'node.js', 'java', 'c++', 'sql',
+            'aws', 'docker', 'kubernetes', 'machine learning', 'data science',
+            'frontend', 'backend', 'full stack', 'devops', 'cloud', 'api',
+            'typescript', 'angular', 'vue', 'spring', 'django', 'flask'
+        ]
+        found_tech = [keyword for keyword in tech_keywords if keyword in job_description.lower()]
+        print(f"🔍 Bullhorn Query Builder: Found tech keywords: {found_tech}")
+        if found_tech:
+            skills_query = ' OR '.join([f'skills:"{keyword}"' for keyword in found_tech[:5]])
+            query_parts.append(f"({skills_query})")
+        
+        # Add location filters if provided
+        if filters and 'location' in filters:
+            location = filters['location']
+            query_parts.append(f'address.city:"{location}" OR address.state:"{location}"')
+            print(f"🔍 Bullhorn Query Builder: Added location filter: {location}")
+        
+        # Add company filters if provided
+        if filters and 'company' in filters:
+            company = filters['company']
+            query_parts.append(f'companyName:"{company}"')
+            print(f"🔍 Bullhorn Query Builder: Added company filter: {company}")
+        
+        # Add experience level filters
+        if 'senior' in job_description.lower() or 'lead' in job_description.lower():
+            query_parts.append('title:"senior" OR title:"lead" OR title:"principal"')
+            print(f"🔍 Bullhorn Query Builder: Added senior level filter")
+        elif 'junior' in job_description.lower() or 'entry' in job_description.lower():
+            query_parts.append('title:"junior" OR title:"entry" OR title:"associate"')
+            print(f"🔍 Bullhorn Query Builder: Added junior level filter")
+        
+        # Combine query parts
+        if query_parts:
+            final_query = ' AND '.join(query_parts)
+            print(f"🔍 Bullhorn Query Builder: Final query: '{final_query}'")
+            return final_query
+        else:
+            # Fallback to basic search
+            fallback_query = f'firstName:"*" OR lastName:"*"'
+            print(f"🔍 Bullhorn Query Builder: Using fallback query: '{fallback_query}'")
+            return fallback_query
+    
+    def _parse_bullhorn_results(self, data: Dict, job_description: str) -> List[ProfileResult]:
+        """Parse Bullhorn API response according to official format"""
+        print(f"🔍 Bullhorn Parser: Starting to parse response data")
+        print(f"🔍 Bullhorn Parser: Data type: {type(data)}")
+        print(f"🔍 Bullhorn Parser: Data keys: {list(data.keys()) if isinstance(data, dict) else 'Not a dict'}")
+        
         results = []
         
-        for candidate in data.get('candidates', []):
+        # Bullhorn search returns data in 'data' field
+        candidates = data.get('data', [])
+        print(f"🔍 Bullhorn Parser: Found {len(candidates)} candidates to parse")
+        
+        for i, candidate in enumerate(candidates):
+            print(f"🔍 Bullhorn Parser: Processing candidate {i+1}/{len(candidates)}")
+            print(f"🔍 Bullhorn Parser: Candidate keys: {list(candidate.keys()) if isinstance(candidate, dict) else 'Not a dict'}")
             try:
+                # Extract basic information from Bullhorn candidate structure
+                candidate_id = str(candidate.get('id', ''))
+                first_name = candidate.get('firstName', '')
+                last_name = candidate.get('lastName', '')
+                name = f"{first_name} {last_name}".strip()
+                title = candidate.get('title', '')
+                company = candidate.get('companyName', '')
+                
+                # Extract location information
+                address = candidate.get('address', {})
+                city = address.get('city', '') if address else ''
+                state = address.get('state', '') if address else ''
+                location = f"{city}, {state}".strip(', ')
+                
+                print(f"🔍 Bullhorn Parser: Candidate {i+1} - Name: '{name}', Title: '{title}', Company: '{company}', Location: '{location}'")
+                
+                # Extract skills
+                skills = self._extract_bullhorn_skills(candidate)
+                print(f"🔍 Bullhorn Parser: Candidate {i+1} - Skills: {skills}")
+                
+                # Extract experience information
+                experience = self._calculate_bullhorn_experience(candidate)
+                print(f"🔍 Bullhorn Parser: Candidate {i+1} - Experience: '{experience}'")
+                
+                # Extract education
+                education = self._extract_bullhorn_education(candidate)
+                print(f"🔍 Bullhorn Parser: Candidate {i+1} - Education: '{education}'")
+                
+                # Calculate match score
+                match_score = self._calculate_bullhorn_match_score(candidate, job_description)
+                print(f"🔍 Bullhorn Parser: Candidate {i+1} - Match Score: {match_score}")
+                
+                # Extract additional information
+                profile_url = f"https://bullhorn.com/candidate/{candidate_id}"  # Bullhorn internal URL
+                summary = candidate.get('summary', '')
+                last_active = candidate.get('dateLastModified', '')
+                email = candidate.get('email', '')
+                phone = candidate.get('phone', '')
+                
+                print(f"🔍 Bullhorn Parser: Candidate {i+1} - Profile URL: '{profile_url}', Summary: '{summary[:50]}...'")
+                
                 result = ProfileResult(
-                    id=str(candidate.get('id', '')),
-                    name=candidate.get('name', ''),
-                    title=candidate.get('title', ''),
-                    company=candidate.get('company', ''),
-                    location=candidate.get('location', ''),
-                    experience=candidate.get('experience', ''),
-                    skills=candidate.get('skills', []),
-                    education=candidate.get('education', ''),
-                    profile_url=candidate.get('profile_url', ''),
-                    match_score=float(candidate.get('match_score', 0)),
+                    id=candidate_id,
+                    name=name,
+                    title=title,
+                    company=company,
+                    location=location,
+                    experience=experience,
+                    skills=skills,
+                    education=education,
+                    profile_url=profile_url,
+                    match_score=match_score,
                     portal='bullhorn',
-                    summary=candidate.get('summary', ''),
-                    last_active=candidate.get('last_modified', ''),
-                    profile_image=candidate.get('profile_image', '')
+                    summary=summary,
+                    last_active=last_active,
+                    profile_image=None  # Bullhorn doesn't provide profile images in search results
                 )
                 results.append(result)
+                print(f"🔍 Bullhorn Parser: Candidate {i+1} - Successfully created ProfileResult")
             except Exception as e:
-                print(f"Error parsing Bullhorn profile: {e}")
+                print(f"🔍 Bullhorn Parser: Error parsing candidate {i+1}: {e}")
+                import traceback
+                print(f"🔍 Bullhorn Parser: Traceback: {traceback.format_exc()}")
                 continue
         
         return results
+    
+    def _extract_bullhorn_skills(self, candidate: Dict) -> List[str]:
+        """Extract skills from Bullhorn candidate data"""
+        skills = []
+        
+        # Extract from skills field (if available)
+        skills_data = candidate.get('skills', [])
+        if isinstance(skills_data, list):
+            skills.extend(skills_data[:10])  # Limit to 10 skills
+        elif isinstance(skills_data, str):
+            # If skills is a string, split by common delimiters
+            skills.extend([s.strip() for s in skills_data.split(',') if s.strip()][:10])
+        
+        # Extract from summary field
+        summary = candidate.get('summary', '')
+        if summary:
+            tech_keywords = [
+                'python', 'javascript', 'java', 'react', 'node.js', 'aws', 'docker', 'kubernetes',
+                'typescript', 'angular', 'vue', 'spring', 'django', 'flask', 'sql', 'mongodb',
+                'postgresql', 'redis', 'elasticsearch', 'graphql', 'microservices'
+            ]
+            summary_lower = summary.lower()
+            for keyword in tech_keywords:
+                if keyword in summary_lower and keyword not in skills:
+                    skills.append(keyword)
+        
+        return skills[:10]  # Limit to 10 skills
+    
+    def _calculate_bullhorn_experience(self, candidate: Dict) -> str:
+        """Calculate experience from Bullhorn candidate data"""
+        # Bullhorn doesn't provide direct experience years in search results
+        # We can estimate based on title keywords
+        title = candidate.get('title', '').lower()
+        
+        if any(keyword in title for keyword in ['senior', 'lead', 'principal', 'architect']):
+            return "5+ years"
+        elif any(keyword in title for keyword in ['mid', 'intermediate', 'experienced']):
+            return "3-5 years"
+        elif any(keyword in title for keyword in ['junior', 'entry', 'associate', 'trainee']):
+            return "0-2 years"
+        else:
+            return "2-5 years"  # Default estimate
+    
+    def _extract_bullhorn_education(self, candidate: Dict) -> str:
+        """Extract education from Bullhorn candidate data"""
+        # Bullhorn search results don't include education details
+        # This would require additional API calls to get full candidate details
+        return "Not specified"
+    
+    def _calculate_bullhorn_match_score(self, candidate: Dict, job_description: str) -> float:
+        """Calculate match score for Bullhorn candidate"""
+        score = 0.0
+        job_lower = job_description.lower()
+        
+        # Title match (30% weight)
+        title = candidate.get('title', '').lower()
+        if title:
+            title_keywords = ['engineer', 'developer', 'manager', 'analyst', 'specialist', 'lead', 'senior']
+            for keyword in title_keywords:
+                if keyword in job_lower and keyword in title:
+                    score += 30
+                    break
+        
+        # Skills match (40% weight)
+        skills = self._extract_bullhorn_skills(candidate)
+        if skills:
+            person_skills = [skill.lower() for skill in skills]
+            job_skills = [
+                'python', 'javascript', 'react', 'node.js', 'java', 'aws', 'docker', 'kubernetes',
+                'typescript', 'angular', 'vue', 'spring', 'django', 'flask', 'sql', 'mongodb'
+            ]
+            matches = len(set(person_skills) & set(job_skills))
+            if matches > 0:
+                score += min(40, matches * 8)  # 8 points per skill match, max 40
+        
+        # Summary match (20% weight)
+        summary = candidate.get('summary', '').lower()
+        if summary:
+            job_words = job_lower.split()
+            summary_words = summary.split()
+            common_words = len(set(job_words) & set(summary_words))
+            if common_words > 0:
+                score += min(20, common_words * 2)  # 2 points per common word, max 20
+        
+        # Location match (10% weight) - if location is specified in job description
+        location_keywords = ['remote', 'hybrid', 'onsite', 'san francisco', 'new york', 'seattle', 'austin']
+        job_has_location = any(keyword in job_lower for keyword in location_keywords)
+        if job_has_location:
+            score += 10
+        
+        return min(score, 100.0)
 
 
 
@@ -760,10 +1038,16 @@ class RecruitmentPortalManager:
         # Bullhorn API
         bullhorn_key = os.getenv('BULLHORN_API_KEY')
         if bullhorn_key:
+            print(f"🔍 Bullhorn Initialization: Checking for API key...")
+            print(f"🔍 Bullhorn Initialization: API key found: {bullhorn_key[:10]}...")
             self.portals['bullhorn'] = BullhornAPI(
                 api_key=bullhorn_key,
-                base_url='https://api.bullhorn.com/v2'
+                base_url='https://rest.bullhornstaffing.com/rest-services'  # Will be updated after authentication
             )
+            print(f"🔍 Bullhorn Initialization: Successfully initialized BullhornAPI")
+        else:
+            print("🔍 Bullhorn Initialization: API key not found in environment variables")
+            print("🔍 Bullhorn Initialization: Available env vars: ", [k for k in os.environ.keys() if 'BULLHORN' in k.upper()])
         
         
         # Pearch.ai API

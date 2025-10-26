@@ -121,8 +121,13 @@ echo ""
 # Configure Podman authentication for Google Container Registry
 echo -e "${GREEN}Step 4: Configuring Podman authentication...${NC}"
 
-# Configure gcloud to use application default credentials
-gcloud auth application-default login
+# Check if application default credentials are already configured
+if gcloud auth application-default print-access-token &> /dev/null; then
+    echo -e "${GREEN}✓ Application default credentials already configured${NC}"
+else
+    echo -e "${YELLOW}Configuring application default credentials...${NC}"
+    gcloud auth application-default login
+fi
 
 # Configure Podman to use gcloud credentials helper
 echo "Configuring Podman for Google Container Registry..."
@@ -184,6 +189,23 @@ echo ""
 
 # Deploy backend
 echo -e "${GREEN}Step 6: Deploying Backend to Cloud Run...${NC}"
+# Prepare environment variables
+ENV_VARS="GEMINI_API_KEY=$GEMINI_API_KEY"
+ENV_VARS="$ENV_VARS,GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID"
+ENV_VARS="$ENV_VARS,GOOGLE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET"
+ENV_VARS="$ENV_VARS,LINKEDIN_CLIENT_ID=$LINKEDIN_CLIENT_ID"
+ENV_VARS="$ENV_VARS,LINKEDIN_CLIENT_SECRET=$LINKEDIN_CLIENT_SECRET"
+ENV_VARS="$ENV_VARS,SECRET_KEY=$SECRET_KEY"
+ENV_VARS="$ENV_VARS,BULLHORN_API_KEY=$BULLHORN_API_KEY"
+ENV_VARS="$ENV_VARS,BULLHORN_PASSWORD=$BULLHORN_PASSWORD"
+ENV_VARS="$ENV_VARS,BULLHORN_CLIENT_ID=$BULLHORN_CLIENT_ID"
+ENV_VARS="$ENV_VARS,BULLHORN_CLIENT_SECRET=$BULLHORN_CLIENT_SECRET"
+ENV_VARS="$ENV_VARS,PEARCH_AI_API_KEY=$PEARCH_AI_API_KEY"
+ENV_VARS="$ENV_VARS,CLADO_API_KEY=$CLADO_API_KEY"
+ENV_VARS="$ENV_VARS,CHROMA_PERSIST_DIR=/app/chroma_data"
+ENV_VARS="$ENV_VARS,ANONYMIZED_TELEMETRY=False"
+ENV_VARS="$ENV_VARS,CHROMA_TELEMETRY=False"
+
 BACKEND_URL=$(gcloud run deploy ra-agent-backend \
     --image gcr.io/$PROJECT_ID/ra-agent-backend:latest \
     --platform managed \
@@ -194,7 +216,7 @@ BACKEND_URL=$(gcloud run deploy ra-agent-backend \
     --timeout $BACKEND_TIMEOUT \
     --max-instances $BACKEND_MAX_INSTANCES \
     --port 8080 \
-    --set-env-vars "GEMINI_API_KEY=$GEMINI_API_KEY,GOOGLE_CLIENT_ID=$GOOGLE_CLIENT_ID,GOOGLE_CLIENT_SECRET=$GOOGLE_CLIENT_SECRET,LINKEDIN_CLIENT_ID=$LINKEDIN_CLIENT_ID,LINKEDIN_CLIENT_SECRET=$LINKEDIN_CLIENT_SECRET,SECRET_KEY=$SECRET_KEY,CHROMA_PERSIST_DIR=/app/chroma_data,ANONYMIZED_TELEMETRY=False,CHROMA_TELEMETRY=False" \
+    --set-env-vars "$ENV_VARS" \
     --format="value(status.url)")
 
 echo "Backend deployed at: $BACKEND_URL"
