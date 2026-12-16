@@ -8,12 +8,18 @@ venv/
 env/
 ENV/
 
-# Environment variables
+# Environment variables / secrets
 .env
+.env.*
+!.env.example
+!.env.*.example
 
-# ChromaDB
+# ChromaDB / local data
 chroma_db/
+chroma_data/
 *.db
+*.sqlite
+*.sqlite3
 
 # Uploads
 uploads/

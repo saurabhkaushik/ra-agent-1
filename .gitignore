@@ -7,19 +7,38 @@ __pycache__/
 venv/
 env/
 ENV/
-.venv
+.venv/
 *.egg-info/
 dist/
 build/
 
-# Environment variables
+# Environment / secrets — never commit real credentials
 .env
+.env.*
+!.env.example
+!.env.*.example
 *.env
+!env.example.txt
 !env_example.txt
+.env.gcp
+.env.local
+.env.production
+.env.development
+*.pem
+*.p12
+*.key
+credentials.json
+service-account*.json
+*-service-account.json
 
-# ChromaDB
+# ChromaDB / local data
 chroma_db/
+chroma_data/
 *.db
+*.sqlite
+*.sqlite3
+uploads/
+*.pdf
 
 # Node
 node_modules/
@@ -33,14 +52,12 @@ dist/
 dist-ssr/
 *.local
 
-# Editor directories
+# Editor / OS
 .vscode/
 .idea/
 *.swp
 *.swo
 *~
-
-# OS
 .DS_Store
 Thumbs.db
 
@@ -48,8 +65,6 @@ Thumbs.db
 *.log
 logs/
 
-# folders 
+# Misc local
 store/*
-
-
-
+cmd.txt
