@@ -1,471 +1,239 @@
-# RA Agent - AI-Powered Recruitment Platform
+# Botreload — Recruit Agent (RA Agent)
 
-An intelligent recruitment platform that revolutionizes candidate-job matching through semantic understanding, AI-powered screening, assessment, and interactive chat capabilities. Built with modern web technologies and powered by Google Gemini AI.
+**Find. Assess. Hire. Smarter.**
 
-## 🚀 Quick Deploy to Cloud
+An AI-native recruitment platform that turns job descriptions into ranked, explainable candidate matches — then carries that context through screening, voice assessment, and recruiter chat. Built for teams that need semantic search over talent data, not keyword filters.
 
-Deploy to Google Cloud Run in 10 minutes:
+---
 
-```bash
-./deploy.sh
-```
+## Why this exists
 
-See [DEPLOY_QUICKSTART.md](./DEPLOY_QUICKSTART.md) for details.
+Traditional ATS search fails when resumes don’t share the same vocabulary as the job description. Botreload treats hiring as a **retrieval + reasoning** problem:
 
-## Overview
+1. **Embed** roles and profiles into a shared semantic space  
+2. **Retrieve** candidates with vector similarity  
+3. **Re-rank** with structured signals (skills, experience)  
+4. **Explain** every recommendation in natural language  
+5. **Act** — screen, assess, and chat against the same evidence store  
 
-This application uses Google Gemini's embedding and language models to perform semantic matching between job descriptions and candidate profiles. It provides explainable, context-aware candidate ranking for recruiters.
+The result is a recruiter workflow that is faster, more consistent, and auditable.
+
+---
+
+## Product capabilities
+
+| Capability | What recruiters get |
+|---|---|
+| **Semantic job–candidate matching** | Ranked shortlists from meaning, not exact keywords |
+| **Explainable AI** | Per-candidate rationale grounded in profile + JD |
+| **Multi-source talent discovery** | Internal vector index + ATS/portals (Bullhorn, Pearch.ai, Clado) |
+| **Resume & profile ingestion** | PDF upload with AI parsing, LinkedIn/GitHub URL scrape, manual entry |
+| **AI screening** | JD- and profile-aware screening questions |
+| **Voice-enabled assessment** | Browser speech-to-text + Gemini evaluation reports |
+| **RAG chat over talent** | Ask natural-language questions across the candidate corpus |
+| **Auth & admin** | Google/LinkedIn OAuth, JWT sessions, RBAC (Recruiter / Manager / Admin), activity audit |
+
+---
 
 ## Architecture
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                         Frontend                             │
-│  React + TypeScript + Tailwind + Shadcn UI + Zustand       │
-└────────────────────┬────────────────────────────────────────┘
-                     │ REST API
-                     │
-┌────────────────────▼────────────────────────────────────────┐
-│                         Backend                              │
-│                    FastAPI + Python                          │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐     │
-│  │  Embeddings  │  │   Ranker     │  │  Explainer   │     │
-│  │   (Gemini)   │  │  (Scoring)   │  │   (Gemini)   │     │
-│  └──────────────┘  └──────────────┘  └──────────────┘     │
-│                           │                                  │
-│                  ┌────────▼────────┐                        │
-│                  │  Vector Store   │                        │
-│                  │   (ChromaDB)    │                        │
-│                  └─────────────────┘                        │
-└─────────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────────────────┐
+│  Frontend — React 19 · TypeScript · Vite · Tailwind · Zustand            │
+│  Job matching · Screening · Assessment · Chat · Admin · Portal search    │
+└──────────────────────────────────┬───────────────────────────────────────┘
+                                   │ HTTPS / REST (JWT)
+┌──────────────────────────────────▼───────────────────────────────────────┐
+│  Backend — FastAPI · SQLAlchemy · Authlib                                │
+│                                                                          │
+│  ┌─────────────┐  ┌─────────────┐  ┌──────────────┐  ┌───────────────┐ │
+│  │ Embeddings  │  │ Vector      │  │ Multi-factor │  │ LLM services  │ │
+│  │ Gemini      │──│ Store       │──│ Ranker       │──│ explain ·     │ │
+│  │ text-emb-004│  │ ChromaDB    │  │ 60/25/15     │  │ screen ·      │ │
+│  └─────────────┘  └─────────────┘  └──────────────┘  │ assess · RAG  │ │
+│                                                       └───────────────┘ │
+│  ┌────────────────────────────┐  ┌────────────────────────────────────┐ │
+│  │ Relational store           │  │ External talent APIs               │ │
+│  │ Users · JDs · Assessments  │  │ Bullhorn · Pearch.ai · Clado       │ │
+│  │ Activity logs (SQLite/PG)  │  └────────────────────────────────────┘ │
+│  └────────────────────────────┘                                          │
+└──────────────────────────────────────────────────────────────────────────┘
+                                   │
+                    Google Cloud Run · Artifact Registry · Cloud Build
 ```
 
-## Tech Stack
+### Matching pipeline
 
-### Backend
-- **Framework:** FastAPI
-- **Vector Database:** ChromaDB
-- **Embeddings:** Google Gemini (text-embedding-004)
-- **LLM:** Google Gemini (gemini-2.0-flash-exp)
-- **Language:** Python 3.9+
-
-### Frontend
-- **Framework:** React 18 + TypeScript
-- **Styling:** Tailwind CSS
-- **UI Components:** Shadcn UI
-- **State Management:** Zustand
-- **HTTP Client:** Axios
-- **Build Tool:** Vite
-
-## ✨ Key Features
-
-### 🔐 Secure Authentication & User Management
-- **OAuth 2.0 Integration:** Sign in with Google or LinkedIn
-- **JWT Token Management:** Secure session handling with automatic validation
-- **Role-Based Access Control:** Recruiter, Manager, and Admin roles
-- **Activity Logging:** Comprehensive audit trail of all user actions
-- **Admin Dashboard:** User management and system monitoring
-
-### 🎯 Intelligent Job-Candidate Matching
-- **Semantic Understanding:** AI embeddings find candidates based on meaning, not just keywords
-- **Multi-Factor Ranking:** Combines semantic similarity (60%), keyword overlap (25%), and experience match (15%)
-- **AI Explanations:** Natural language explanations for why candidates match
-- **Real-time Search:** Fast vector similarity search with ChromaDB
-
-### 📄 Advanced Candidate Management
-- **Multiple Upload Methods:**
-  - Manual profile entry
-  - PDF resume upload with AI text extraction
-  - LinkedIn/GitHub profile URL scraping
-  - Automatic file storage and semantic indexing
-- **Vector Database Storage:** All candidates stored as searchable embeddings
-- **Mock Data Included:** 30 diverse candidate profiles for immediate testing
-
-### 🤖 AI-Powered Screening & Assessment
-- **Candidate Screening:** Generate 10 tailored screening questions based on job requirements
-- **Voice-Enabled Assessment:** Record answers using browser speech-to-text API
-- **AI Evaluation:** Automated scoring and feedback for candidate responses
-- **Comprehensive Reports:** Detailed assessment reports with scores and recommendations
-
-### 💬 Interactive Chat with Profiles
-- **RAG-Powered Chat:** Ask questions about candidates using natural language
-- **Context-Aware Responses:** AI responses based on relevant candidate information
-- **Vector Search Integration:** Automatically finds relevant candidates for each query
-
-### 🎨 Modern User Experience
-- **Dark Theme:** Cursor-inspired dark theme for comfortable viewing
-- **Responsive Design:** Works seamlessly on desktop and mobile devices
-- **Real-time Dashboard:** Live statistics and system health monitoring
-- **Intuitive Navigation:** Clean, organized interface with role-based menus
-
-## Setup Instructions
-
-### Prerequisites
-
-- Python 3.9 or higher
-- Node.js 20.13 or higher
-- Google Gemini API key ([Get one here](https://makersuite.google.com/app/apikey))
-- Google OAuth credentials (for login) - See [OAUTH_SETUP.md](./OAUTH_SETUP.md)
-- LinkedIn OAuth credentials (for login) - See [OAUTH_SETUP.md](./OAUTH_SETUP.md)
-
-### Backend Setup
-
-1. Navigate to the backend directory:
-```bash
-cd backend
+```
+Job description
+      │
+      ▼
+ Gemini embedding (text-embedding-004)
+      │
+      ▼
+ ChromaDB nearest-neighbor retrieval
+      │
+      ▼
+ Multi-factor ranker
+   • Semantic similarity …… 60%
+   • Skill keyword overlap … 25%
+   • Experience fit ……… 15%
+      │
+      ▼
+ Ranked shortlist + optional Gemini explanation
 ```
 
-2. Create a virtual environment:
-```bash
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-```
+### Design principles
 
-3. Install dependencies:
-```bash
-pip install -r requirements.txt
-```
+- **Separation of concerns** — embeddings, retrieval, ranking, and generation are independent modules (`embeddings.py`, `vector_store.py`, `ranker.py`, `explainer.py`, `rag_chat.py`, …)  
+- **Evidence over vibes** — explanations and chat answers are grounded in retrieved profile text  
+- **Pluggable talent sources** — portal integrations share a common `RecruitmentPortalAPI` contract and normalize to `ProfileResult`  
+- **Security by default** — OAuth 2.0, JWT, bcrypt, role-gated routes, activity logging  
+- **Deployable as services** — containerized frontend/backend, Cloud Run–ready with `cloudbuild.yaml` / `deploy-podman.sh`
 
-4. Create a `.env` file (copy from `env_example.txt`):
-```bash
-cp env_example.txt .env
-```
+---
 
-5. Edit `.env` and add your API keys and OAuth credentials:
-```bash
-# Google Gemini API Key
-GEMINI_API_KEY=your_actual_api_key_here
+## Tech stack
 
-# ChromaDB Configuration
-CHROMA_PERSIST_DIR=./chroma_db
-ANONYMIZED_TELEMETRY=False
-CHROMA_TELEMETRY=False
+| Layer | Choices |
+|---|---|
+| **Frontend** | React 19, TypeScript, Vite, Tailwind CSS 4, Zustand, Axios, React Router |
+| **Backend** | FastAPI, Pydantic, Uvicorn, SQLAlchemy, Authlib, python-jose |
+| **AI** | Google Gemini (`text-embedding-004`, `gemini-2.0-flash-exp`) |
+| **Vector DB** | ChromaDB (persistent) |
+| **App DB** | SQLite (dev) / PostgreSQL (prod) |
+| **Integrations** | Bullhorn REST (Lucene search), Pearch.ai, Clado; PDF (PyPDF2); HTML scrape (BeautifulSoup) |
+| **Infra** | Docker/Podman, Google Cloud Run, Artifact Registry, Cloud Build |
 
-# Backend Configuration
-BACKEND_HOST=0.0.0.0
-BACKEND_PORT=8000
+---
 
-# OAuth Configuration (see OAUTH_SETUP.md for detailed instructions)
-GOOGLE_CLIENT_ID=your_google_client_id_here
-GOOGLE_CLIENT_SECRET=your_google_client_secret_here
-LINKEDIN_CLIENT_ID=your_linkedin_client_id_here
-LINKEDIN_CLIENT_SECRET=your_linkedin_client_secret_here
-
-# JWT Configuration
-SECRET_KEY=your_secret_key_here  # Generate with: openssl rand -hex 32
-ALGORITHM=HS256
-ACCESS_TOKEN_EXPIRE_MINUTES=1440
-
-# Frontend URL
-FRONTEND_URL=http://localhost:5173
-```
-
-**Important:** See [OAUTH_SETUP.md](./OAUTH_SETUP.md) for detailed instructions on setting up Google and LinkedIn OAuth credentials.
-
-6. Run the backend server:
-```bash
-python main.py
-# Or using uvicorn directly:
-# uvicorn main:app --reload
-```
-
-The backend will start on `http://localhost:8000`. On first run, it will automatically:
-- Initialize ChromaDB
-- Generate embeddings for 30 mock candidates
-- Store them in the vector database
-
-### Frontend Setup
-
-1. Navigate to the frontend directory:
-```bash
-cd frontend
-```
-
-2. Install dependencies:
-```bash
-npm install
-```
-
-3. Start the development server:
-```bash
-npm run dev
-```
-
-The frontend will start on `http://localhost:5173` (or another port if 5173 is busy).
-
-## 🚀 Quick Start
-
-### 1. **Deploy to Cloud (Recommended)**
-```bash
-./deploy.sh
-```
-See [DEPLOY_QUICKSTART.md](./DEPLOY_QUICKSTART.md) for detailed cloud deployment instructions.
-
-### 2. **Local Development Setup**
-
-**Backend Setup:**
-```bash
-cd backend
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-pip install -r requirements.txt
-cp env.example.txt .env
-# Edit .env with your API keys and OAuth credentials
-python main.py
-```
-
-**Frontend Setup:**
-```bash
-cd frontend
-npm install
-npm run dev
-```
-
-### 3. **Access the Application**
-- Open `http://localhost:5173` in your browser
-- Sign in with Google or LinkedIn OAuth
-- Start exploring the features!
-
-## 📖 User Guide
-
-### For Recruiters
-1. **Job Matching**: Enter job descriptions and find AI-ranked candidates
-2. **Candidate Screening**: Generate tailored screening questions
-3. **Candidate Assessment**: Conduct voice-enabled assessments with AI evaluation
-4. **Chat with Profiles**: Ask questions about candidates using natural language
-
-### For Administrators
-1. **Admin Dashboard**: Manage users and monitor system activity
-2. **User Management**: Create, edit, and manage user accounts
-3. **Activity Monitoring**: Review system usage and user actions
-4. **System Health**: Monitor performance and troubleshoot issues
-
-### Example Workflow
-1. **Login** → Navigate to "Job Matching"
-2. **Enter Job Description** → Minimum 50 characters
-3. **Find Matches** → AI ranks candidates by relevance
-4. **Review Results** → See ranked list with scores
-5. **Get Explanations** → Click "Explain" for AI-generated insights
-6. **Screen Candidates** → Generate screening questions
-7. **Assess Candidates** → Conduct voice-enabled assessments
-8. **Chat with Profiles** → Ask questions about candidates
-
-## 🔌 API Endpoints
-
-### Core Matching & AI Features
-- `POST /api/match` - Find matching candidates for job descriptions
-- `GET /api/explain/{id}` - Get AI explanations for candidate matches
-- `POST /api/screening-questions` - Generate tailored screening questions
-- `POST /api/evaluate-assessment` - Evaluate candidate assessment responses
-- `POST /api/chat` - Chat with candidate profiles using RAG
-- `GET /api/stats` - Get dashboard statistics
-
-### Authentication & User Management
-- `POST /auth/register` - User registration
-- `POST /auth/login` - User login (email/password)
-- `GET /auth/me` - Get current user information
-- `POST /auth/logout` - User logout
-- `GET /auth/callback/google` - Google OAuth callback
-- `GET /auth/callback/linkedin` - LinkedIn OAuth callback
-
-### Admin & System Management
-- `GET /admin/stats` - Admin dashboard statistics
-- `GET /admin/users` - List all users (admin only)
-- `POST /admin/users` - Create new user (admin only)
-- `PUT /admin/users/{id}` - Update user (admin only)
-- `DELETE /admin/users/{id}` - Delete user (admin only)
-- `GET /admin/activity` - Get activity logs (admin only)
-
-### System Health
-- `GET /health` - Check backend health and status
-- `GET /` - API root endpoint
-
-## 📁 Project Structure
+## Repository layout
 
 ```
 ra-agent-1/
-├── backend/                          # FastAPI Backend
-│   ├── main.py                       # Main application and routes
-│   ├── auth_routes.py                # Authentication endpoints
-│   ├── admin_routes.py              # Admin management endpoints
-│   ├── database.py                   # Database configuration
-│   ├── db_models.py                  # SQLAlchemy models
-│   ├── auth_utils.py                 # Authentication utilities
-│   ├── activity_logger.py             # Activity logging
-│   ├── embeddings.py                  # Gemini embedding generation
-│   ├── vector_store.py               # ChromaDB integration
-│   ├── ranker.py                     # Multi-factor relevance scoring
-│   ├── explainer.py                  # LLM explanation generation
-│   ├── screening.py                   # Screening questions generation
-│   ├── assessment.py                 # Assessment evaluation
-│   ├── rag_chat.py                   # RAG chat functionality
-│   ├── pdf_processor.py              # PDF processing
-│   ├── resume_parser.py              # Resume parsing
-│   ├── url_scraper.py                # Profile URL scraping
-│   ├── models.py                     # Pydantic schemas
-│   ├── mock_data.py                  # Mock candidate data
-│   ├── requirements.txt              # Python dependencies
-│   └── env.example.txt               # Environment variables template
-├── frontend/                         # React Frontend
-│   ├── src/
-│   │   ├── components/                # React components
-│   │   │   ├── ui/                   # Shadcn UI components
-│   │   │   ├── JobInputForm.tsx      # Job input form
-│   │   │   ├── MatchResultsTable.tsx # Results display
-│   │   │   ├── ScreeningQuestionsModal.tsx # Screening modal
-│   │   │   ├── AssessmentReportModal.tsx # Assessment report
-│   │   │   └── Navigation.tsx        # Navigation sidebar
-│   │   ├── pages/                    # Page components
-│   │   │   ├── Dashboard.tsx         # Main dashboard
-│   │   │   ├── JobMatching.tsx       # Job matching page
-│   │   │   ├── CandidateScreening.tsx # Screening page
-│   │   │   ├── CandidateAssessment.tsx # Assessment page
-│   │   │   ├── ChatWithProfiles.tsx  # Chat page
-│   │   │   ├── Login.tsx             # Login page
-│   │   │   ├── Register.tsx          # Registration page
-│   │   │   ├── AdminDashboard.tsx    # Admin dashboard
-│   │   │   └── AuthCallback.tsx      # OAuth callback
-│   │   ├── services/
-│   │   │   └── api.ts                # API client
-│   │   ├── contexts/
-│   │   │   └── AuthContext.tsx       # Authentication context
-│   │   ├── config/
-│   │   │   └── api.ts                # API configuration
-│   │   ├── lib/
-│   │   │   └── utils.ts              # Utility functions
-│   │   ├── App.tsx                   # Main app component
-│   │   ├── main.tsx                  # App entry point
-│   │   └── index.css                 # Global styles
-│   ├── package.json                  # Node.js dependencies
-│   ├── tailwind.config.js            # Tailwind configuration
-│   └── vite.config.ts                # Vite configuration
-├── deploy.sh                         # Cloud deployment script
-├── docker-compose.local.yml          # Local Docker setup
-├── cloudbuild.yaml                   # Google Cloud Build config
-├── README.md                         # This file
-└── PRODUCT_DOCUMENTATION.md          # Comprehensive product docs
+├── backend/                    # FastAPI service
+│   ├── main.py                 # App entry, matching & candidate APIs
+│   ├── embeddings.py           # Gemini embedding client
+│   ├── vector_store.py         # ChromaDB persistence & query
+│   ├── ranker.py               # Weighted relevance scoring
+│   ├── explainer.py            # Match explanations
+│   ├── screening.py            # Screening question generation
+│   ├── assessment.py           # Assessment evaluation
+│   ├── rag_chat.py             # Retrieval-augmented chat
+│   ├── resume_parser.py        # AI resume structuring
+│   ├── recruitment_portals.py  # Bullhorn / Pearch / Clado
+│   ├── auth_routes.py          # Auth & OAuth
+│   ├── admin_routes.py         # Admin & activity
+│   └── Dockerfile
+├── frontend/                   # React SPA
+│   └── src/pages/              # Matching, screening, assessment, chat, admin
+├── cloudbuild.yaml             # GCP CI/CD
+├── deploy-podman.sh            # Cloud Run deploy via Podman
+├── start-local.sh              # One-shot local bring-up
+├── PRODUCT_DOCUMENTATION.md
+├── FEATURE_SUMMARY.md
+├── QUICKSTART.md
+└── BULLHORN_INTEGRATION_SETUP.md
 ```
 
-## How It Works
+---
 
-### 1. Embedding Generation
-When a job description is submitted:
-- The text is sent to Google Gemini's `text-embedding-004` model
-- A 768-dimensional vector embedding is generated
-- This embedding captures the semantic meaning of the job
+## Quick start
 
-### 2. Vector Similarity Search
-- The job embedding is compared against all candidate embeddings in ChromaDB
-- ChromaDB uses L2 distance to find the most similar candidates
-- Top 20 candidates are retrieved based on similarity
+**Prerequisites:** Python 3.9+, Node.js 20.13+, [Gemini API key](https://makersuite.google.com/app/apikey)
 
-### 3. Multi-Factor Ranking
-Each candidate receives a relevance score based on:
-- **Semantic Similarity (60%):** Vector similarity from embeddings
-- **Keyword Overlap (25%):** How many candidate skills appear in the job description
-- **Experience Match (15%):** How well the candidate's experience level matches requirements
+```bash
+# Option A — helper script
+./start-local.sh
 
-### 4. Explanation Generation
-When "Explain" is clicked:
-- Candidate profile is sent to Gemini's `gemini-2.0-flash-exp` model
-- LLM generates a natural language explanation
-- Explanation is cached for reuse
+# Option B — manual
+cd backend
+python -m venv venv && source venv/bin/activate
+pip install -r requirements.txt
+cp env.example.txt .env   # set GEMINI_API_KEY (and OAuth if needed)
+python main.py            # → http://localhost:8000
 
-## Customization
-
-### Adding Real Candidate Data
-
-Replace the mock data in `backend/mock_data.py` with your own candidate profiles, or create an endpoint to add candidates dynamically:
-
-```python
-from vector_store import store_candidate_embeddings
-from embeddings import generate_embedding
-
-candidate = {
-    "id": "unique_id",
-    "name": "Jane Smith",
-    "skills": ["Python", "Django"],
-    "experience": "3 years",
-    "education": "BS in CS",
-    "projects": ["Built API service"]
-}
-
-candidate_text = f"Name: {candidate['name']}..."
-embedding = generate_embedding(candidate_text)
-store_candidate_embeddings(candidate['id'], embedding, candidate)
+cd frontend
+npm install && npm run dev   # → http://localhost:5173
 ```
 
-### Adjusting Ranking Weights
+On first backend start, ChromaDB is initialized and seed candidates are embedded for immediate demos.
 
-Modify the weights in `backend/ranker.py`:
+API docs (Swagger): `http://localhost:8000/docs`
 
-```python
-SEMANTIC_WEIGHT = 0.60  # Adjust these values
-KEYWORD_WEIGHT = 0.25
-EXPERIENCE_WEIGHT = 0.15
+More detail: [QUICKSTART.md](./QUICKSTART.md)
+
+---
+
+## Core API surface
+
+| Method | Path | Purpose |
+|---|---|---|
+| `POST` | `/api/match` | Semantic match + multi-factor ranking |
+| `GET` | `/api/explain/{id}` | LLM explanation for a match |
+| `POST` | `/api/screening-questions` | Generate screening questions |
+| `POST` | `/api/evaluate-assessment` | Score assessment responses |
+| `POST` | `/api/chat` | RAG chat over candidates |
+| `POST` | `/api/candidates/upload-resume` | PDF → parse → embed |
+| `POST` | `/api/candidates/scrape-url` | Profile URL → parse → embed |
+| `POST` | `/api/recruitment-portals/search` | Multi-portal talent search |
+| `GET` | `/health` | Service / vector-store health |
+
+Auth (`/auth/*`) and admin (`/admin/*`) routes support OAuth callbacks, JWT sessions, and user management.
+
+---
+
+## Deployment
+
+Production target: **Google Cloud Run** (separate frontend and backend services).
+
+```bash
+# Configure secrets
+cp .env.gcp.example .env.gcp   # fill Gemini, OAuth, JWT, etc.
+
+# Deploy with Podman + gcloud
+./deploy-podman.sh
 ```
 
-### Changing UI Theme
+CI path: `cloudbuild.yaml` builds and pushes images to Artifact Registry, then deploys both services. Backend is sized for embedding workloads (e.g. 2 CPU / 8Gi in the sample config).
 
-Edit `frontend/src/index.css` to customize the color scheme using CSS variables.
+---
 
-## Performance
+## Security & roles
 
-- **Embedding Generation:** ~200-500ms per job description
-- **Vector Search:** ~50-100ms for 30 candidates
-- **Ranking:** ~10-20ms
-- **Total Matching Time:** < 1 second
-- **Explanation Generation:** ~1-2 seconds (cached after first request)
+- **OAuth 2.0** — Google and LinkedIn  
+- **JWT** — short-lived session tokens  
+- **RBAC** — Recruiter · Manager · Admin  
+- **Audit** — activity logging for compliance-minded teams  
+- **Secrets** — env-based configuration; never commit `.env` / `.env.gcp`
 
-## Troubleshooting
+---
 
-### Backend won't start
-- Check that your Gemini API key is valid in `.env`
-- Ensure Python 3.9+ is installed
-- Try deleting `chroma_db` folder and restarting
+## Performance (local / demo scale)
 
-### Frontend can't connect to backend
-- Verify backend is running on `http://localhost:8000`
-- Check CORS settings in `backend/main.py`
-- Ensure no firewall is blocking the connection
+| Step | Typical latency |
+|---|---|
+| Embedding generation | ~200–500 ms |
+| Vector search | ~50–100 ms |
+| Ranking | ~10–20 ms |
+| End-to-end match | &lt; 1 s (seed corpus) |
+| Explanation / assessment | ~1–2 s (cached where applicable) |
 
-### No matches found
-- Ensure job description is at least 50 characters
-- Check backend logs for errors
-- Verify ChromaDB has candidates: `GET http://localhost:8000/health`
+ChromaDB and Cloud Run horizontal scaling support larger corpora; relational data can move to PostgreSQL via `DATABASE_URL`.
 
-## 📚 Documentation
+---
 
-### 📖 Product Documentation
-- [**Product Documentation**](./PRODUCT_DOCUMENTATION.md) - Comprehensive product overview, features, and user guides
-- [**Quickstart Guide**](./QUICKSTART.md) - Quick local setup instructions
-- [**OAuth Setup Guide**](./OAUTH_SETUP.md) - Detailed OAuth configuration for Google and LinkedIn
+## Documentation
 
-### 🚀 Deployment & Infrastructure
-- [**Deploy Quickstart**](./DEPLOY_QUICKSTART.md) - ⚡ Deploy to Google Cloud Run in 10 minutes
-- [**Deployment Guide**](./DEPLOYMENT_GUIDE.md) - Complete deployment documentation
-- [**Production Setup**](./PRODUCTION_SETUP.md) - Production configuration and best practices
-- [**Deployment Summary**](./DEPLOYMENT_SUMMARY.md) - Overview of all deployment files
+| Doc | Contents |
+|---|---|
+| [PRODUCT_DOCUMENTATION.md](./PRODUCT_DOCUMENTATION.md) | Product overview, workflows, UX, security |
+| [FEATURE_SUMMARY.md](./FEATURE_SUMMARY.md) | Feature inventory |
+| [QUICKSTART.md](./QUICKSTART.md) | Fastest path to a running stack |
+| [BULLHORN_INTEGRATION_SETUP.md](./BULLHORN_INTEGRATION_SETUP.md) | Bullhorn auth, Lucene search, env vars |
 
-### 🛠️ Development & Technical
-- [**Project Summary**](./PROJECT_SUMMARY.md) - Detailed project overview
-- [**Implementation Plan**](./IMPLEMENTATION_PLAN.md) - Development plan and milestones
-- [**Troubleshooting Guide**](./TROUBLESHOOTING.md) - Common issues and fixes
-- [**Frontend Features**](./FRONTEND_FEATURES.md) - Dashboard and UI documentation
-
-### ✨ Feature Documentation
-- [**Authentication Feature**](./AUTHENTICATION_FEATURE.md) - Authentication system documentation
-- [**Resume Upload Feature**](./RESUME_UPLOAD_FEATURE.md) - PDF upload and URL scraping documentation
-- [**AI Parsing Feature**](./AI_PARSING_FEATURE.md) - AI-powered data extraction documentation
-- [**Candidate Screening Feature**](./CANDIDATE_SCREENING_FEATURE.md) - Screening questions generation
-- [**Candidate Assessment Feature**](./CANDIDATE_ASSESSMENT_FEATURE.md) - Voice-enabled assessments
-- [**Chat with Profiles Feature**](./CHAT_WITH_PROFILES_FEATURE.md) - RAG-powered candidate chat
+---
 
 ## License
 
-MIT License - feel free to use this project for your own purposes.
-
-## Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
-
+MIT — use and adapt freely.
